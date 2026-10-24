@@ -133,8 +133,15 @@ export function Contact() {
                 {GARAGE.city}
               </address>
             </InfoRow>
-            <InfoRow icon={Phone} title="Téléphone">
-              <a href={GARAGE.phoneHref} className="text-lg font-bold hover:underline">{GARAGE.phone}</a>
+            <InfoRow icon={Phone} title="Contacts">
+              <div className="space-y-2">
+                {GARAGE.contacts.map(({ name, role, phone, phoneHref }) => (
+                  <div key={phone}>
+                    <p className="font-semibold">{name} <span className="font-normal text-blue-200">· {role}</span></p>
+                    <a href={phoneHref} className="text-lg font-bold hover:underline">{phone}</a>
+                  </div>
+                ))}
+              </div>
             </InfoRow>
             <InfoRow icon={Mail} title="Email">
               <a href={`mailto:${GARAGE.email}`} className="break-all hover:underline">{GARAGE.email}</a>

@@ -2,8 +2,13 @@ export const GARAGE = {
   name: "MILLESIME AUTO",
   address: "43 A Rue de Ruelisheim",
   city: "68200 Mulhouse",
-  phone: "03 89 57 46 12",
-  phoneHref: "tel:+33389574612",
+  phone: "06 83 56 78 02",
+  phoneHref: "tel:+33683567802",
+  contacts: [
+    { name: "Mohamed Khodja", role: "Patron du garage", phone: "06 83 56 78 02", phoneHref: "tel:+33683567802" },
+    { name: "Manel", role: "Cheffe des ventes", phone: "06 52 23 99 02", phoneHref: "tel:+33652239902" },
+    { name: "Adel", role: "Chef des ventes", phone: "06 51 02 23 28", phoneHref: "tel:+33651022328" },
+  ],
   email: "millesime.auto@orange.fr",
   rating: 4.9,
   reviewCount: 127,
@@ -121,8 +126,8 @@ export const REVIEWS = [
 
 export const OPENING_HOURS = [
   { day: "Lundi – Vendredi", hours: "08h30 – 12h00 / 14h00 – 18h30" },
-  { day: "Samedi", hours: "09h00 – 12h00" },
-  { day: "Dimanche", hours: "Fermé" },
+  { day: "Samedi", hours: "08h00 – 16h00" },
+  { day: "Dimanche", hours: "Sur rendez-vous" },
 ];
 
 const euro = new Intl.NumberFormat("fr-FR", {

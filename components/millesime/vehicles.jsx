@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Calendar, Fuel, Gauge, Settings2, Sparkles } from "lucide-react";
 import { NEW_VEHICLES, USED_VEHICLES, formatKm, formatPrice, toTTC } from "./data";
 
@@ -24,7 +25,7 @@ function VehicleSpecs({ vehicle }) {
 
 function VehicleCard({ vehicle, badge, children }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-blue-900/10 transition-transform hover:-translate-y-1">
+    <Link href={`/vehicules/${vehicle.id}`} className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-blue-900/10 transition-transform hover:-translate-y-1">
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
         <img
           src={vehicle.image}
@@ -44,7 +45,7 @@ function VehicleCard({ vehicle, badge, children }) {
         <VehicleSpecs vehicle={vehicle} />
         <div className="mt-auto">{children}</div>
       </div>
-    </article>
+    </Link>
   );
 }
 
@@ -81,12 +82,6 @@ export function NewVehicles() {
                 <span className="text-xs font-bold uppercase tracking-wide text-amber-400">Prix HT</span>
                 <span className="text-2xl font-black text-white">{formatPrice(vehicle.priceHT)}</span>
               </div>
-              <a
-                href="#contact"
-                className="mt-3 block rounded-md bg-red-600 py-2.5 text-center text-sm font-bold text-white transition-colors hover:bg-red-700"
-              >
-                Je suis intéressé
-              </a>
             </VehicleCard>
           ))}
         </div>
@@ -118,12 +113,6 @@ export function UsedVehicles() {
                   <p className="text-xl font-black text-blue-900">{formatPrice(toTTC(vehicle.priceHT))}</p>
                 </div>
               </div>
-              <a
-                href="#contact"
-                className="mt-3 block rounded-md bg-red-600 py-2.5 text-center text-sm font-bold text-white transition-colors hover:bg-red-700"
-              >
-                Demander plus d&apos;infos
-              </a>
             </VehicleCard>
           ))}
         </div>

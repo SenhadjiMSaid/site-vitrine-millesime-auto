@@ -1,6 +1,12 @@
-import { Droplets, Truck, Wrench } from "lucide-react";
+import { Droplets, Ship, Truck, Wrench } from "lucide-react";
 
 const SERVICES = [
+  {
+    icon: Ship,
+    title: "Vente & Export",
+    description: "Un accompagnement complet pour votre achat et votre projet d'exportation en Afrique du Nord.",
+    items: ["Livraison à domicile en Algérie sur devis", "Billet de bateau à tarif réduit", "Démarches administratives en Algérie sur devis"],
+  },
   {
     icon: Wrench,
     title: "Entretien",

@@ -53,7 +53,7 @@ export function Hero() {
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-red-600">Important</p>
               <h2 className="mt-1 text-balance text-2xl font-black leading-tight text-blue-900 sm:text-3xl">
-                Véhicules 100% disponibles pour l&apos;exportation vers l&apos;Algérie
+                Véhicules 100% disponibles pour l&apos;exportation vers toute l&apos;Afrique du Nord (Algérie, Tunisie et Maroc)
               </h2>
             </div>
           </div>
