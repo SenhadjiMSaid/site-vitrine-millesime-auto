@@ -52,15 +52,15 @@ export function Hero() {
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-red-600">Important</p>
-              <h2 className="mt-1 text-balance text-2xl font-black leading-tight text-blue-900 sm:text-3xl">
-                Véhicules 100% disponibles pour l&apos;exportation vers toute l&apos;Afrique du Nord (Algérie, Tunisie et Maroc)
+              <h2 className="mt-1 text-balance text-[25px] font-black leading-tight text-blue-900 sm:text-[25px]">
+                Véhicules 100% disponibles pour l&apos;exportation vers toute l&apos;Afrique du Nord
               </h2>
             </div>
           </div>
 
           <p className="mt-5 flex items-center gap-2 rounded-lg bg-white/70 px-4 py-3 font-semibold text-blue-900">
             <Globe className="h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
-            Exportation également possible vers toute l&apos;Afrique du Nord
+            Exportation vers Algérie, Tunisie et Maroc
           </p>
 
           <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-blue-900 px-5 py-4 text-white">

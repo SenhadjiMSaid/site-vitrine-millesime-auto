@@ -85,6 +85,10 @@ export function NewVehicles() {
             </VehicleCard>
           ))}
         </div>
+        <Link href="/neufs" className="mt-8 inline-flex items-center gap-2 rounded-md bg-blue-900 px-5 py-3 font-bold text-amber-400 transition-colors hover:bg-blue-800">
+          Voir tous les véhicules neufs
+          <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </section>
   );
@@ -116,6 +120,10 @@ export function UsedVehicles() {
             </VehicleCard>
           ))}
         </div>
+        <Link href="/occassion" className="mt-8 inline-flex items-center gap-2 rounded-md bg-red-600 px-5 py-3 font-bold text-white transition-colors hover:bg-red-700">
+          Voir tous les véhicules d&apos;occasion
+          <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </section>
   );
