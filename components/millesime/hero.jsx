@@ -1,5 +1,4 @@
-import { ArrowRight, Globe, Ship, Truck } from "lucide-react";
-import { GARAGE, formatPrice } from "./data";
+import { ArrowRight, Globe, Ship, Wrench } from "lucide-react";
 
 export function Hero() {
   return (
@@ -65,10 +64,9 @@ export function Hero() {
 
           <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-blue-900 px-5 py-4 text-white">
             <span className="flex items-center gap-2 font-semibold">
-              <Truck className="h-5 w-5 text-amber-400" aria-hidden="true" />
-              Frais de transport
+              <Wrench className="h-5 w-5 text-amber-400" aria-hidden="true" />
+              Service Garage
             </span>
-            <span className="text-3xl font-black text-amber-400">{formatPrice(GARAGE.transportFee)}</span>
           </div>
 
           <p className="mt-4 text-sm font-medium text-blue-900/80">
