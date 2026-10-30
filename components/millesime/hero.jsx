@@ -1,15 +1,20 @@
-import { ArrowRight, Globe, Ship, Truck } from "lucide-react";
-import { GARAGE, formatPrice } from "./data";
+import { ArrowRight, Globe, Ship, Wrench } from "lucide-react";
 
 export function Hero() {
   return (
-    <section id="accueil" className="relative isolate overflow-hidden bg-blue-950">
+    <section
+      id="accueil"
+      className="relative isolate overflow-hidden bg-blue-950"
+    >
       <img
         src="/images/facade-garage.png"
         alt="Façade du garage MILLESIME AUTO à Mulhouse"
         className="absolute inset-0 -z-10 h-full w-full object-cover"
       />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-950/95 via-blue-950/80 to-blue-950/30" aria-hidden="true" />
+      <div
+        className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-950/95 via-blue-950/80 to-blue-950/30"
+        aria-hidden="true"
+      />
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-28">
         <div className="text-white">
@@ -17,13 +22,15 @@ export function Hero() {
             Garage & Vente – Mulhouse
           </p>
           <h1 className="text-balance text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">
-            Bienvenue chez <span className="text-amber-400">MILLESIME AUTO</span>
+            Bienvenue chez{" "}
+            <span className="text-amber-400">MILLESIME AUTO</span>
           </h1>
           <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-blue-50">
-            Spécialistes de la vente de véhicules neufs et d&apos;occasion destinés à l&apos;exportation,
-            nous vous accompagnons de A à Z : sélection du véhicule, démarches administratives et
-            organisation du transport. Notre atelier assure aussi l&apos;entretien, le dépannage et le
-            lavage de votre voiture.
+            Spécialistes de la vente de véhicules neufs et d&apos;occasion
+            destinés à l&apos;exportation, nous vous accompagnons de A à Z :
+            sélection du véhicule, démarches administratives et organisation du
+            transport. Notre atelier assure aussi l&apos;entretien, le dépannage
+            et le lavage de votre voiture.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a
@@ -51,24 +58,29 @@ export function Hero() {
               <Ship className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-red-600">Important</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-red-600">
+                Important
+              </p>
               <h2 className="mt-1 text-balance text-[25px] font-black leading-tight text-blue-900 sm:text-[25px]">
-                Véhicules 100% disponibles pour l&apos;exportation vers toute l&apos;Afrique du Nord
+                Véhicules 100% disponibles pour l&apos;exportation vers toute
+                l&apos;Afrique du Nord
               </h2>
             </div>
           </div>
 
           <p className="mt-5 flex items-center gap-2 rounded-lg bg-white/70 px-4 py-3 font-semibold text-blue-900">
-            <Globe className="h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+            <Globe
+              className="h-5 w-5 shrink-0 text-red-600"
+              aria-hidden="true"
+            />
             Exportation vers Algérie, Tunisie et Maroc
           </p>
 
           <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-blue-900 px-5 py-4 text-white">
             <span className="flex items-center gap-2 font-semibold">
-              <Truck className="h-5 w-5 text-amber-400" aria-hidden="true" />
-              Frais de transport
+              <Wrench className="h-5 w-5 text-amber-400" aria-hidden="true" />
+              Service Garage
             </span>
-            <span className="text-3xl font-black text-amber-400">{formatPrice(GARAGE.transportFee)}</span>
           </div>
 
           <p className="mt-4 text-sm font-medium text-blue-900/80">
