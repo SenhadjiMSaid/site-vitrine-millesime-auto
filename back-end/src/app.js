@@ -1,7 +1,14 @@
 import express from "express";
 import cors from "cors";
+import { fileURLToPath } from "node:url";
 import "./models/index.js";
+import { gererErreurUpload } from "./middlewares/upload-image.middleware.js";
+import accueilRoutes from "./routes/accueil.routes.js";
+import contactRoutes from "./routes/contact.routes.js";
+import imagesVehiculesRoutes from "./routes/images-vehicules.routes.js";
 import vehiculesRoutes from "./routes/vehicules.routes.js";
+
+const uploadsDirectory = fileURLToPath(new URL("../uploads", import.meta.url));
 
 const app = express();
 
@@ -34,6 +41,7 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use("/uploads", express.static(uploadsDirectory));
 
 app.get("/api/health", (_request, response) => {
   response.status(200).json({
@@ -42,7 +50,12 @@ app.get("/api/health", (_request, response) => {
   });
 });
 
+app.use("/api/accueil", accueilRoutes);
+app.use("/api/contact", contactRoutes);
 app.use("/api/vehicules", vehiculesRoutes);
+app.use("/api/vehicules/:vehiculeId/images", imagesVehiculesRoutes);
+
+app.use(gererErreurUpload);
 
 app.use((_request, _response, next) => {
   const error = new Error("Route introuvable.");

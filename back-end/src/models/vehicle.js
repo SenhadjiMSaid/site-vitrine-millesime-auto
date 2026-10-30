@@ -83,6 +83,11 @@ const Vehicule = sequelize.define("Vehicule", {
     allowNull: false,
     defaultValue: "EN_STOCK",
   },
+  estMisEnAvant: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
+  },
   // ordreMiseEnAvant: {
   //   type: DataTypes.SMALLINT.UNSIGNED,
   //   allowNull: false,

@@ -24,6 +24,7 @@ const attributsVehicule = [
   "prixTtc",
   "statutCommercial",
   "statutApprovisionnement",
+  "estMisEnAvant",
   "description",
 ];
 
@@ -144,6 +145,10 @@ function validerChamps(champs, { creation = false } = {}) {
       "statutApprovisionnement",
     );
     if (erreur) erreurs.push(erreur);
+  }
+
+  if (champs.estMisEnAvant !== undefined && typeof champs.estMisEnAvant !== "boolean") {
+    erreurs.push("estMisEnAvant doit être un booléen.");
   }
 
   return erreurs;
