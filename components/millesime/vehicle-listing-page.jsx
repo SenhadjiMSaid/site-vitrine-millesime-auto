@@ -8,7 +8,10 @@ export default function VehicleListingPage({ type }) {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <Link href="/#neufs" className="font-bold text-red-600 hover:underline">← Retour à l&apos;accueil</Link>
+        <nav className="flex flex-wrap gap-x-5 gap-y-2 font-bold text-red-600">
+          <Link href="/" className="hover:underline">← Retour à l&apos;accueil</Link>
+          <Link href={isNew ? "/occassion" : "/neufs"} className="hover:underline">Voir les véhicules {isNew ? "d&apos;occasion" : "neufs"}</Link>
+        </nav>
         <p className="mt-10 text-sm font-bold uppercase tracking-widest text-red-600">Millesime Auto</p>
         <h1 className="mt-2 text-4xl font-black text-blue-900">Tous nos véhicules {isNew ? "neufs" : "d&apos;occasion"}</h1>
         <p className="mt-3 max-w-2xl text-lg text-blue-900/75">Découvrez notre sélection complète de véhicules disponibles pour l&apos;exportation en Afrique du Nord.</p>
