@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Op, ValidationError } from "sequelize";
 import sequelize from "../config/database.js";
+import { envoyerBufferCloudinary, supprimerImageCloudinary } from "../config/cloudinary.js";
 import { ImageVehicule, Vehicule } from "../models/index.js";
 
 const uploadsDirectory = path.resolve(fileURLToPath(new URL("../../uploads", import.meta.url)));
@@ -157,13 +158,10 @@ async function definirImagePrincipaleSuivante(vehiculeId, transaction) {
   }
 }
 
-function construireUrlPublique(vehiculeId, fichier) {
-  return `${publicUploadsPrefix}vehicules/${vehiculeId}/${encodeURIComponent(fichier.filename)}`;
-}
-
 export async function ajouterImageVehicule(request, response) {
   const fichier = request.file;
   let imageEnregistree = false;
+  let resultatCloudinary;
 
   try {
     const vehiculeId = lireVehiculeId(request);
@@ -177,6 +175,11 @@ export async function ajouterImageVehicule(request, response) {
       throw erreurValidation("Un fichier image est obligatoire.");
     }
 
+    const donnees = lireDonneesImage(request.body ?? {}, { creation: true });
+    resultatCloudinary = await envoyerBufferCloudinary(fichier.buffer, {
+      folder: `millesime-auto/vehicules/${vehiculeId}`,
+    });
+
     const transaction = await sequelize.transaction();
 
     try {
@@ -184,7 +187,6 @@ export async function ajouterImageVehicule(request, response) {
         where: { vehiculeId },
         transaction,
       });
-      const donnees = lireDonneesImage(request.body ?? {}, { creation: true });
       const estPrincipale = nombreImages === 0 || donnees.estPrincipale === true;
 
       if (estPrincipale) {
@@ -193,7 +195,8 @@ export async function ajouterImageVehicule(request, response) {
 
       const image = await ImageVehicule.create({
         vehiculeId,
-        url: construireUrlPublique(vehiculeId, fichier),
+        url: resultatCloudinary.secure_url,
+        cloudinaryPublicId: resultatCloudinary.public_id,
         ...donnees,
         estPrincipale,
       }, { transaction });
@@ -210,9 +213,12 @@ export async function ajouterImageVehicule(request, response) {
       throw error;
     }
   } catch (error) {
-    if (fichier && !imageEnregistree) {
-      await supprimerFichierImage(construireUrlPublique(request.params.vehiculeId, fichier))
-        .catch(() => undefined);
+    if (resultatCloudinary?.public_id && !imageEnregistree) {
+      await supprimerImageCloudinary(resultatCloudinary.public_id)
+        .catch((suppressionError) => console.error(
+          "[cloudinary] Impossible de supprimer l'image après l'échec de l'enregistrement.",
+          suppressionError,
+        ));
     }
 
     if (error instanceof ValidationError) {
@@ -319,18 +325,22 @@ export async function modifierImageVehicule(request, response) {
 export async function supprimerImageVehicule(request, response) {
   try {
     const imageId = lireImageId(request);
-    const transaction = await sequelize.transaction();
     let image;
     let etaitPrincipale = false;
 
+    image = await ImageVehicule.findByPk(imageId);
+
+    if (!image) return response.status(404).json({ message: "Image introuvable." });
+
+    // Pour Cloudinary, on supprime d'abord la ressource distante afin de
+    // conserver la ligne MySQL si cette opération échoue.
+    if (image.cloudinaryPublicId) {
+      await supprimerImageCloudinary(image.cloudinaryPublicId);
+    }
+
+    const transaction = await sequelize.transaction();
+
     try {
-      image = await ImageVehicule.findByPk(imageId, { transaction });
-
-      if (!image) {
-        await transaction.rollback();
-        return response.status(404).json({ message: "Image introuvable." });
-      }
-
       etaitPrincipale = image.estPrincipale;
       await image.destroy({ transaction });
 
@@ -345,13 +355,15 @@ export async function supprimerImageVehicule(request, response) {
       throw error;
     }
 
-    try {
-      await supprimerFichierImage(image.url);
-    } catch (error) {
-      return response.status(500).json({
-        message: "L'image a été supprimée de la base, mais son fichier n'a pas pu être supprimé.",
-        error: error.message,
-      });
+    if (!image.cloudinaryPublicId) {
+      try {
+        await supprimerFichierImage(image.url);
+      } catch (error) {
+        return response.status(500).json({
+          message: "L'image a été supprimée de la base, mais son fichier n'a pas pu être supprimé.",
+          error: error.message,
+        });
+      }
     }
 
     return response.status(200).json({ message: "Image supprimée avec succès." });

@@ -1,11 +1,5 @@
-import crypto from "node:crypto";
-import fs from "node:fs";
 import path from "node:path";
 import multer from "multer";
-import { fileURLToPath } from "node:url";
-
-const uploadsDirectory = fileURLToPath(new URL("../../uploads", import.meta.url));
-const vehicleUploadsDirectory = path.join(uploadsDirectory, "vehicules");
 
 const allowedMimeTypes = new Set([
   "image/jpeg",
@@ -14,35 +8,6 @@ const allowedMimeTypes = new Set([
 ]);
 
 const allowedExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
-
-function getVehicleId(request) {
-  const vehicleId = request.params.vehiculeId ?? request.params.id;
-
-  if (!/^\d+$/.test(String(vehicleId ?? "")) || Number(vehicleId) < 1) {
-    const error = new Error("Un identifiant de véhicule valide est nécessaire pour envoyer une image.");
-    error.status = 400;
-    error.code = "INVALID_VEHICLE_ID";
-    throw error;
-  }
-
-  return String(vehicleId);
-}
-
-const storage = multer.diskStorage({
-  destination(request, _file, callback) {
-    try {
-      const vehicleDirectory = path.join(vehicleUploadsDirectory, getVehicleId(request));
-      fs.mkdirSync(vehicleDirectory, { recursive: true });
-      callback(null, vehicleDirectory);
-    } catch (error) {
-      callback(error);
-    }
-  },
-  filename(_request, file, callback) {
-    const extension = path.extname(file.originalname).toLowerCase();
-    callback(null, `${crypto.randomUUID()}${extension}`);
-  },
-});
 
 function fileFilter(_request, file, callback) {
   const extension = path.extname(file.originalname).toLowerCase();
@@ -59,7 +24,7 @@ function fileFilter(_request, file, callback) {
 }
 
 export const uploadImage = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter,
 });

@@ -13,7 +13,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 async function startServer() {
   try {
     await connectDatabase();
-    await sequelize.sync();
+    await sequelize.sync({ alter: true });
     console.log("Modèles Sequelize synchronisés avec la base de données.");
   } catch (error) {
     console.error(`[database] ${error.message}`);
