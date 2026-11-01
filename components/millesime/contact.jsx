@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheck, Clock, Mail, MapPin, Phone, Send } from "lucide-react";
+import { CircleCheck, Clock, Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
 import { GARAGE, OPENING_HOURS } from "./data";
 
 const MAP_SRC = `https://www.google.com/maps?q=${encodeURIComponent(
@@ -13,13 +13,49 @@ const inputClass =
 
 function ContactForm() {
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submitContact(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setError("");
+
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const phone = new FormData(form).get("phone");
+    if (typeof phone !== "string" || !/^(?:\+33|0)[1-9](?:[\s.-]?\d{2}){4}$/.test(phone.trim())) {
+      setError("Veuillez saisir un numéro de téléphone valide.");
+      return;
+    }
+
+    setSending(true);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form).entries())),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message);
+      form.reset();
+      setSent(true);
+    } catch (submissionError) {
+      setError(submissionError instanceof Error && submissionError.message ? submissionError.message : "Une erreur est survenue lors de l'envoi de votre demande. Veuillez réessayer.");
+    } finally {
+      setSending(false);
+    }
+  }
 
   if (sent) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl bg-white p-10 text-center shadow-lg" role="status">
         <CircleCheck className="h-14 w-14 text-green-600" aria-hidden="true" />
         <h3 className="mt-4 text-2xl font-extrabold text-blue-900">Merci pour votre demande !</h3>
-        <p className="mt-2 text-slate-600">Notre équipe vous recontacte dans les plus brefs délais.</p>
+        <p className="mt-2 text-slate-600">Votre demande a été envoyée avec succès ! Notre équipe vous contactera dans les meilleurs délais.</p>
         <button
           type="button"
           onClick={() => setSent(false)}
@@ -33,10 +69,7 @@ function ContactForm() {
 
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSent(true);
-      }}
+      onSubmit={submitContact}
       className="rounded-xl bg-white p-6 shadow-lg sm:p-8"
     >
       <h3 className="text-2xl font-extrabold text-blue-900">Demande de devis / contact</h3>
@@ -85,13 +118,20 @@ function ContactForm() {
             placeholder="Modèle souhaité, budget, questions..."
           />
         </div>
+        <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+          <label htmlFor="website">Website</label>
+          <input id="website" name="website" tabIndex={-1} autoComplete="off" />
+        </div>
       </div>
+      {error && <p className="mt-4 text-sm font-semibold text-red-700" role="alert" aria-live="polite">{error}</p>}
       <button
         type="submit"
+        disabled={sending}
+        aria-busy={sending}
         className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-red-600 px-6 py-3.5 font-bold text-white shadow transition-colors hover:bg-red-700 sm:w-auto"
       >
-        <Send className="h-5 w-5" aria-hidden="true" />
-        Envoyer ma demande
+        {sending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
+        {sending ? "Envoi en cours…" : "Envoyer ma demande"}
       </button>
     </form>
   );
