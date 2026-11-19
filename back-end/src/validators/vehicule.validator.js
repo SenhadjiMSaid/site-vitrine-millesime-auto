@@ -21,7 +21,6 @@ const attributsVehicule = [
   "nombrePortes",
   "nombrePlaces",
   "prixHt",
-  "prixTtc",
   "statutCommercial",
   "statutApprovisionnement",
   "estMisEnAvant",
@@ -114,7 +113,7 @@ function validerChamps(champs, { creation = false } = {}) {
     if (erreur) erreurs.push(erreur);
   }
 
-  for (const [champ, nom] of [["kilometrageKm", "kilometrageKm"], ["prixHt", "prixHt"], ["prixTtc", "prixTtc"]]) {
+  for (const [champ, nom] of [["kilometrageKm", "kilometrageKm"], ["prixHt", "prixHt"]]) {
     if (champs[champ] !== undefined && champs[champ] !== null) {
       const erreur = nombreNonNegatif(champs[champ], nom);
       if (erreur) erreurs.push(erreur);
@@ -133,12 +132,12 @@ function validerChamps(champs, { creation = false } = {}) {
     erreurs.push("nombrePortes doit être égal à 2, 3, 4 ou 5.");
   }
 
-  if (champs.statutCommercial !== undefined) {
+  if (champs.statutCommercial !== undefined && champs.statutCommercial !== null) {
     const erreur = enumValide(champs.statutCommercial, STATUTS_COMMERCIAL, "statutCommercial");
     if (erreur) erreurs.push(erreur);
   }
 
-  if (champs.statutApprovisionnement !== undefined) {
+  if (champs.statutApprovisionnement !== undefined && champs.statutApprovisionnement !== null) {
     const erreur = enumValide(
       champs.statutApprovisionnement,
       STATUTS_APPROVISIONNEMENT,
@@ -147,7 +146,9 @@ function validerChamps(champs, { creation = false } = {}) {
     if (erreur) erreurs.push(erreur);
   }
 
-  if (champs.estMisEnAvant !== undefined && typeof champs.estMisEnAvant !== "boolean") {
+  if (champs.estMisEnAvant !== undefined
+    && champs.estMisEnAvant !== null
+    && typeof champs.estMisEnAvant !== "boolean") {
     erreurs.push("estMisEnAvant doit être un booléen.");
   }
 

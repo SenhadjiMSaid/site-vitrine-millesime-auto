@@ -68,24 +68,19 @@ const Vehicule = sequelize.define("Vehicule", {
     allowNull: false,
     validate: { min: 0 },
   },
-  prixTtc: {
-    type: DataTypes.DECIMAL(12, 2),
-    allowNull: true,
-    validate: { min: 0 },
-  },
   statutCommercial: {
     type: DataTypes.ENUM(...STATUTS_COMMERCIAL),
-    allowNull: false,
+    allowNull: true,
     defaultValue: "DISPONIBLE",
   },
   statutApprovisionnement: {
     type: DataTypes.ENUM(...STATUTS_APPROVISIONNEMENT),
-    allowNull: false,
+    allowNull: true,
     defaultValue: "EN_STOCK",
   },
   estMisEnAvant: {
     type: DataTypes.BOOLEAN,
-    allowNull: false,
+    allowNull: true,
     defaultValue: false,
   },
   // ordreMiseEnAvant: {

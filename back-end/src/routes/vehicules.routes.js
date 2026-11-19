@@ -104,7 +104,7 @@ router.get("/:id",
 // reqBody: {reference*, marque*, modele*,
 // typeVehicule*, anneeFabrication*, typeCarburant*, 
 // typeBoiteVitesse*, kilometrageKm*, puissanceCh, couleur, 
-// nombrePortes, nombrePlaces, prixHt*, prixTtc, statutCommercial*, 
+// nombrePortes, nombrePlaces, prixHt*, statutCommercial*,
 // statutApprovisionnement*, description}
 
 router.post("/", 

@@ -229,8 +229,8 @@ Champs obligatoires : `reference`, `marque`, `modele`, `typeVehicule`,
 `anneeFabrication`, `typeCarburant`, `typeBoiteVitesse` et `prixHt`.
 
 Champs facultatifs : `kilometrageKm`, `puissanceCh`, `couleur`, `nombrePortes`,
-`nombrePlaces`, `prixTtc`, `statutCommercial`, `statutApprovisionnement`,
-`estMisEnAvant` et `description`.
+`nombrePlaces`, `statutCommercial`, `statutApprovisionnement`, `estMisEnAvant`
+et `description`.
 
 Exemple :
 
@@ -245,7 +245,6 @@ Exemple :
   "typeBoiteVitesse": "MANUELLE",
   "kilometrageKm": 35000,
   "prixHt": 15000,
-  "prixTtc": 18000,
   "estMisEnAvant": false,
   "description": "Véhicule disponible."
 }
