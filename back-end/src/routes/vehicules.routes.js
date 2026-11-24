@@ -25,7 +25,7 @@ const router = Router();
  * Route complète : GET /api/vehicules
  * Le middleware validerFiltresVehicules, exécuté avant ce contrôleur, valide
  * les paramètres et ajoute request.pagination. Les filtres sont ensuite
- * convertis en conditions Sequelize dans construireFiltres(request.query).
+ * convertis en conditions Prisma dans construireFiltres(request.query).
  *
  * FILTRES TEXTUELS (recherche partielle)
  * - reference : texte. Recherche la valeur n'importe où dans la référence.
@@ -35,7 +35,7 @@ const router = Router();
  * - modele : texte. Recherche partiellement dans le champ modele.
  *   Exemple : GET /api/vehicules?modele=Clio
  * Les espaces au début et à la fin sont retirés. La comparaison utilise
- * SQL LIKE ; la sensibilité à la casse dépend donc de la collation MySQL.
+ * SQL LIKE ; avec PostgreSQL, la comparaison standard est sensible à la casse.
  *
  * FILTRES À VALEUR EXACTE
  * - typeVehicule : NEUF, OCCASION, -5ANS ou -3ANS.
@@ -61,7 +61,7 @@ const router = Router();
  * Un nombre invalide ou négatif entraîne une réponse HTTP 400.
  *
  * COMBINAISON DES FILTRES
- * Les conditions présentes dans where sont combinées par Sequelize avec AND.
+ * Les conditions présentes dans where sont combinées par Prisma avec AND.
  * Par exemple, marque=Renault&typeCarburant=DIESEL&prixMax=20000 retourne
  * uniquement les véhicules qui satisfont simultanément ces trois conditions.
  * Un paramètre absent n'ajoute aucune condition. Sans filtre, tous les

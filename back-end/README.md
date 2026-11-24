@@ -1,6 +1,6 @@
 # Millésime Auto — Backend
 
-Backend REST du site Millésime Auto, développé avec Node.js, Express, Sequelize et MySQL.
+Backend REST du site Millésime Auto, développé avec Node.js, Express, Prisma et PostgreSQL.
 
 Le projet utilise les modules ES (`import` / `export`).
 
@@ -8,8 +8,8 @@ Le projet utilise les modules ES (`import` / `export`).
 
 - Node.js 20 ou version compatible ;
 - npm ;
-- MySQL disponible ;
-- un compte Cloudinary pour les nouvelles images ;
+- PostgreSQL disponible ;
+- un projet Supabase avec Storage pour les nouvelles images ;
 - un compte SMTP pour le formulaire de contact.
 
 ## Installation
@@ -24,23 +24,36 @@ npm install
 
 Créer un fichier `.env` à la racine du backend. Ne jamais le versionner.
 
-### Application et MySQL
+### Application et PostgreSQL
 
 ```env
 NODE_ENV=development
 PORT=4000
 CORS_ORIGIN=http://localhost:3000
 
-DB_HOST=localhost
-DB_PORT=3306
-DB_NAME=vente_vehicule
-DB_USER=votre_utilisateur
-DB_PASSWORD=votre_mot_de_passe
+DATABASE_URL=postgresql://utilisateur:mot_de_passe@hote:5432/nom_base
+DB_SSL=true
+DB_SSL_REJECT_UNAUTHORIZED=true
+DB_SSL_CA=
 ```
 
-### Cloudinary
+Pour Supabase, `DATABASE_URL` doit contenir l'URL PostgreSQL fournie par
+Supabase. Ne jamais committer cette URL avec son vrai mot de passe. `DB_SSL`
+est activé par défaut par le backend lorsqu'il est absent, mais il est
+recommandé de le déclarer explicitement.
 
-Les nouvelles images sont envoyées vers Cloudinary :
+### Supabase Storage et anciennes images Cloudinary
+
+Les nouvelles images sont envoyées vers le bucket Supabase Storage `vehicules` :
+
+```env
+SUPABASE_URL=https://votre-projet.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_STORAGE_BUCKET=vehicules
+```
+
+La clé `SUPABASE_SERVICE_ROLE_KEY` reste uniquement côté backend. Les anciennes
+images peuvent encore utiliser Cloudinary :
 
 ```env
 CLOUDINARY_CLOUD_NAME=
@@ -85,12 +98,12 @@ Le serveur écoute par défaut sur `http://localhost:4000`.
 Au démarrage, le backend :
 
 1. charge les variables d'environnement ;
-2. se connecte à MySQL ;
-3. synchronise les modèles avec `sequelize.sync({ alter: true })` ;
+2. se connecte à PostgreSQL ;
+3. vérifie la connexion Prisma ;
 4. démarre Express si ces opérations réussissent.
 
-`alter: true` peut modifier automatiquement la structure des tables existantes.
-Cette option doit être utilisée avec prudence en production.
+Les changements de structure PostgreSQL sont réalisés avec Prisma Migrations.
+Le serveur ne modifie pas automatiquement le schéma au démarrage.
 
 ## Vérification de santé
 
@@ -166,7 +179,7 @@ carburant et prix retourne uniquement les véhicules qui respectent les trois
 conditions.
 
 Les recherches de texte sont partielles et la casse dépend de la collation
-MySQL. Les paramètres absents ne filtrent pas les résultats. Les paramètres
+PostgreSQL. Les paramètres absents ne filtrent pas les résultats. Les paramètres
 numériques invalides, les enums inconnus et la pagination incorrecte renvoient
 `400`.
 
@@ -294,9 +307,9 @@ DELETE /api/vehicules/:id
 - `409` : suppression refusée par une contrainte de clé étrangère ;
 - `500` : erreur serveur.
 
-Les images associées peuvent être supprimées en base par la relation Sequelize.
-Le frontend doit toutefois gérer séparément les fichiers distants ou locaux si
-une suppression complète des médias est nécessaire.
+Les images associées sont supprimées en base par Prisma. Les nouvelles images
+sont supprimées dans Supabase Storage ; les anciennes références Cloudinary et
+les anciennes images locales restent compatibles.
 
 ### 3. Véhicules à la une
 
@@ -417,7 +430,7 @@ Réponses :
   métadonnées invalides ;
 - `404` : véhicule inexistant ;
 - `503` : Cloudinary non configuré ou indisponible ;
-- `500` : erreur MySQL ou erreur interne.
+- `500` : erreur PostgreSQL ou erreur interne.
 
 #### Consulter une image
 
@@ -468,7 +481,7 @@ DELETE /api/vehicules/:vehiculeId/images/:imageId
 
 La suppression retire :
 
-- l'enregistrement MySQL ;
+- l'enregistrement PostgreSQL ;
 - le fichier local si l'image est une ancienne image `/uploads/...` ;
 - la ressource Cloudinary si `cloudinaryPublicId` est renseigné.
 
@@ -481,7 +494,7 @@ Réponses :
 - `200` : suppression réussie ;
 - `400` : identifiant invalide ;
 - `404` : image inexistante ;
-- `503` : suppression Cloudinary impossible, l'enregistrement MySQL est conservé ;
+- `503` : suppression Cloudinary impossible, l'enregistrement PostgreSQL est conservé ;
 - `500` : erreur de base ou suppression locale impossible.
 
 ### 5. Contact
@@ -528,10 +541,10 @@ comme adresse expéditrice.
 
 ```text
 src/
-├── config/          # MySQL et Cloudinary
+├── config/          # Prisma, PostgreSQL, Supabase Storage et Cloudinary legacy
 ├── controllers/     # logique des endpoints
 ├── middlewares/     # upload Multer et erreurs
-├── models/          # modèles Sequelize et associations
+├── constants/       # constantes métier
 ├── routes/          # routes Express
 └── validators/      # validation des requêtes
 uploads/
@@ -545,14 +558,14 @@ npm test
 ```
 
 La commande utilise le runner de tests natif Node.js. Des tests HTTP réels
-doivent être effectués avec Postman ou un client équivalent lorsque MySQL,
+doivent être effectués avec Postman ou un client équivalent lorsque PostgreSQL,
 Cloudinary et SMTP sont configurés.
 
 ## Sécurité
 
 - Ne jamais committer `.env` ;
 - ne jamais exposer les clés Cloudinary ou SMTP ;
-- ne pas utiliser `sequelize.sync({ force: true })` ;
-- vérifier les sauvegardes avant d'utiliser `alter: true` sur une base existante ;
+- ne pas utiliser `prisma db push` ou une réinitialisation destructive en production ;
+- appliquer les migrations Prisma après vérification et sauvegarde ;
 - aucune authentification administrateur n'est actuellement implémentée dans
   ce backend.

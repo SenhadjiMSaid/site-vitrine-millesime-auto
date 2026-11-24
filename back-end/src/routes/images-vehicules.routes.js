@@ -63,8 +63,9 @@ router.get("/", validerVehiculeId, listerImagesVehicule);
  *   validateur (true, false, "true", "false", 1 ou 0).
  *
  * Formats de fichier acceptés : JPEG/JPG, PNG et WEBP. La taille maximale est
- * de 5 MiB. Le nom physique est généré côté serveur pour éviter les collisions
- * et l'URL publique renvoyée commence par /uploads/vehicules/.
+ * de 5 MiB. Le chemin Storage est généré côté serveur sous
+ * vehicules/<vehiculeId>/<uuid>.<extension>. L'URL renvoyée est l'URL publique
+ * Supabase Storage.
  *
  * Règles particulières :
  * - La première image d'un véhicule devient automatiquement principale, même
@@ -150,7 +151,7 @@ router.put(
 /*
  * DELETE /api/vehicules/:vehiculeId/images/:imageId
  *
- * Rôle : supprimer une image et son fichier local.
+ * Rôle : supprimer une image et son fichier distant ou local.
  * Utilisation frontend : retirer définitivement une photo depuis l'interface
  * d'administration, après confirmation de l'utilisateur.
  *
@@ -161,10 +162,10 @@ router.put(
  * - Si l'image supprimée était principale, une autre image est choisie comme
  *   principale selon le plus petit ordreAffichage, puis le plus petit id.
  * - Si c'était la dernière image, le véhicule n'a plus d'image principale.
- * - La suppression en base est effectuée avant la suppression physique. Si la
- *   suppression physique échoue, la réponse est HTTP 500, mais la ligne en base
- *   a déjà été supprimée : le frontend doit considérer l'opération comme
- *   partiellement effectuée et signaler l'erreur.
+ * - Pour une image Supabase Storage ou Cloudinary, le fichier distant est
+ *   supprimé avant la ligne en base. En cas d'échec distant, la ligne reste
+ *   conservée et le frontend reçoit une erreur contrôlée.
+ * - Pour une ancienne image locale, la ligne est supprimée avant le fichier.
  *
  * Erreurs possibles : 400 pour un identifiant invalide, 404 si l'image
  * n'existe pas, et 500 pour une erreur de base ou de suppression du fichier.

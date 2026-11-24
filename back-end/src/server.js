@@ -1,8 +1,6 @@
 import "dotenv/config";
 import app from "./app.js";
-import sequelize from "./config/database.js";
-import { connectDatabase } from "./config/database.js";
-import "./models/index.js";
+import { connectPrisma } from "./config/prisma.js";
 
 const port = Number.parseInt(process.env.PORT ?? "4000", 10);
 
@@ -12,9 +10,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 async function startServer() {
   try {
-    await connectDatabase();
-    await sequelize.sync({ alter: true });
-    console.log("Modèles Sequelize synchronisés avec la base de données.");
+    await connectPrisma();
   } catch (error) {
     console.error(`[database] ${error.message}`);
     process.exitCode = 1;

@@ -1,7 +1,6 @@
 import express from "express";
 import cors from "cors";
 import { fileURLToPath } from "node:url";
-import "./models/index.js";
 import { gererErreurUpload } from "./middlewares/upload-image.middleware.js";
 import accueilRoutes from "./routes/accueil.routes.js";
 import contactRoutes from "./routes/contact.routes.js";
@@ -66,17 +65,6 @@ app.use((_request, _response, next) => {
 app.use((error, _request, response, _next) => {
   let status = Number.isInteger(error.status) ? error.status : 500;
   let message = status >= 500 ? "Une erreur interne est survenue." : error.message;
-
-  if (error.name === "SequelizeValidationError") {
-    status = 400;
-    message = "Les données envoyées sont invalides.";
-  } else if (error.name === "SequelizeUniqueConstraintError") {
-    status = 409;
-    message = error.publicMessage ?? "Une ressource avec ces informations existe déjà.";
-  } else if (error.name === "SequelizeForeignKeyConstraintError") {
-    status = 409;
-    message = error.publicMessage ?? "Cette ressource ne peut pas être supprimée car elle est utilisée.";
-  }
 
   if (status >= 500) {
     console.error(error);

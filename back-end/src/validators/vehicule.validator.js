@@ -4,7 +4,7 @@ import {
   TYPES_BOITE_VITESSE,
   TYPES_CARBURANT,
   TYPES_VEHICULE,
-} from "../models/vehicle.js";
+} from "../constants/vehicule.js";
 import { normaliserNom } from "../models/helpers.js";
 
 const attributsVehicule = [
