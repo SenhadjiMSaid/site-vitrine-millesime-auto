@@ -3,7 +3,6 @@ import {
   STATUTS_COMMERCIAL,
   TYPES_BOITE_VITESSE,
   TYPES_CARBURANT,
-  TYPES_VEHICULE,
 } from "../constants/vehicule.js";
 import { normaliserNom } from "../models/helpers.js";
 
@@ -11,7 +10,6 @@ const attributsVehicule = [
   "reference",
   "marque",
   "modele",
-  "typeVehicule",
   "anneeFabrication",
   "typeCarburant",
   "typeBoiteVitesse",
@@ -26,6 +24,34 @@ const attributsVehicule = [
   "estMisEnAvant",
   "description",
 ];
+
+const champsEntiers = [
+  "anneeFabrication",
+  "kilometrageKm",
+  "puissanceCh",
+  "nombrePortes",
+  "nombrePlaces",
+];
+
+function convertirChampsMultipart(champs) {
+  const resultat = { ...champs };
+
+  for (const champ of champsEntiers) {
+    if (typeof resultat[champ] === "string" && resultat[champ].trim() !== "") {
+      resultat[champ] = Number(resultat[champ]);
+    }
+  }
+
+  if (typeof resultat.estMisEnAvant === "string") {
+    if (resultat.estMisEnAvant === "true" || resultat.estMisEnAvant === "1") {
+      resultat.estMisEnAvant = true;
+    } else if (resultat.estMisEnAvant === "false" || resultat.estMisEnAvant === "0") {
+      resultat.estMisEnAvant = false;
+    }
+  }
+
+  return resultat;
+}
 
 function erreurValidation(message) {
   const error = new Error(message);
@@ -67,7 +93,6 @@ function validerChamps(champs, { creation = false } = {}) {
   obligatoire("reference", "La référence est obligatoire.");
   obligatoire("marque", "La marque est obligatoire.");
   obligatoire("modele", "Le modèle est obligatoire.");
-  obligatoire("typeVehicule", "Le type de véhicule est obligatoire.");
   obligatoire("anneeFabrication", "L'année de fabrication est obligatoire.");
   obligatoire("typeCarburant", "Le type de carburant est obligatoire.");
   obligatoire("typeBoiteVitesse", "Le type de boîte de vitesses est obligatoire.");
@@ -89,11 +114,6 @@ function validerChamps(champs, { creation = false } = {}) {
         erreurs.push(`${nom} ne doit pas dépasser ${longueur} caractères.`);
       }
     }
-  }
-
-  if (champs.typeVehicule !== undefined) {
-    const erreur = enumValide(champs.typeVehicule, TYPES_VEHICULE, "typeVehicule");
-    if (erreur) erreurs.push(erreur);
   }
 
   if (champs.anneeFabrication !== undefined) {
@@ -167,10 +187,13 @@ function nettoyerChamps(champs) {
 }
 
 export function validerCreationVehicule(request, _response, next) {
-  const erreurs = validerChamps(request.body ?? {}, { creation: true });
+  const champs = request.is("multipart/form-data")
+    ? convertirChampsMultipart(request.body ?? {})
+    : request.body ?? {};
+  const erreurs = validerChamps(champs, { creation: true });
   if (erreurs.length > 0) return next(erreurValidation(erreurs.join(" ")));
 
-  request.body = nettoyerChamps(request.body);
+  request.body = nettoyerChamps(champs);
   request.body.marque = normaliserNom(request.body.marque);
   request.body.modele = normaliserNom(request.body.modele);
   return next();
@@ -222,7 +245,6 @@ export function validerFiltresVehicules(request, _response, next) {
   }
 
   for (const [nom, valeurs] of [
-    ["typeVehicule", TYPES_VEHICULE],
     ["typeCarburant", TYPES_CARBURANT],
     ["typeBoiteVitesse", TYPES_BOITE_VITESSE],
     ["statutCommercial", STATUTS_COMMERCIAL],

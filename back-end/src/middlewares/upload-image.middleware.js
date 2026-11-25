@@ -31,9 +31,12 @@ export const uploadImage = multer({
 
 export function gererErreurUpload(error, _request, response, next) {
   if (error instanceof multer.MulterError) {
-    const message = error.code === "LIMIT_FILE_SIZE"
-      ? "La taille maximale d'une image est de 5 Mo."
-      : "Erreur lors de l'envoi de l'image.";
+    let message = "Erreur lors de l'envoi de l'image.";
+    if (error.code === "LIMIT_FILE_SIZE") {
+      message = "La taille maximale d'une image est de 5 Mo.";
+    } else if (error.code === "LIMIT_UNEXPECTED_FILE" && error.field === "images") {
+      message = "Un véhicule ne peut pas recevoir plus de 10 images.";
+    }
 
     return response.status(400).json({ status: "error", message });
   }

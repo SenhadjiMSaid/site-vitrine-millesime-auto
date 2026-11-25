@@ -49,3 +49,38 @@ export function obtenirUrlPubliqueStorage(storagePath) {
 
   return data.publicUrl;
 }
+
+export async function envoyerBufferStorage(buffer, storagePath, contentType) {
+  const { data, error } = await obtenirClientSupabase()
+    .storage
+    .from(obtenirBucketImages())
+    .upload(storagePath, buffer, {
+      contentType,
+      upsert: false,
+    });
+
+  if (error || !data?.path) {
+    const controlledError = new Error("L'envoi de l'image vers Supabase Storage a échoué.");
+    controlledError.status = 503;
+    controlledError.code = "SUPABASE_STORAGE_UPLOAD_FAILED";
+    controlledError.cause = error;
+    throw controlledError;
+  }
+
+  return data.path;
+}
+
+export async function supprimerObjetStorage(storagePath) {
+  const { error } = await obtenirClientSupabase()
+    .storage
+    .from(obtenirBucketImages())
+    .remove([storagePath]);
+
+  if (error) {
+    const controlledError = new Error("La suppression de l'image dans Supabase Storage a échoué.");
+    controlledError.status = 503;
+    controlledError.code = "SUPABASE_STORAGE_DELETE_FAILED";
+    controlledError.cause = error;
+    throw controlledError;
+  }
+}

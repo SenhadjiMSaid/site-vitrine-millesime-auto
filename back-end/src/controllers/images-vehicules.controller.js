@@ -1,19 +1,20 @@
-import fs from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
 import prisma from "../config/prisma.js";
 import {
-  obtenirBucketImages,
-  obtenirClientSupabase,
+  envoyerBufferStorage,
   obtenirUrlPubliqueStorage,
+  supprimerObjetStorage,
 } from "../config/supabase.js";
 import { supprimerImageCloudinary } from "../config/cloudinary.js";
+import { CATEGORIES_VEHICULES } from "./vehicules.controller.js";
 
-const uploadsDirectory = path.resolve(fileURLToPath(new URL("../../uploads", import.meta.url)));
-const vehicleUploadsDirectory = path.join(uploadsDirectory, "vehicules");
-const publicUploadsPrefix = "/uploads/";
+function obtenirCategorie(nom) {
+  const categorie = CATEGORIES_VEHICULES[nom];
+  if (!categorie) throw new Error(`Catégorie de véhicule inconnue : ${nom}.`);
+  return categorie;
+}
 
 function lireIdentifiant(valeur, message) {
   const id = Number.parseInt(valeur, 10);
@@ -30,10 +31,7 @@ function lireVehiculeId(request) {
 }
 
 function lireImageId(request) {
-  return lireIdentifiant(
-    request.params.imageId ?? request.params.id,
-    "L'identifiant de l'image est invalide.",
-  );
+  return lireIdentifiant(request.params.imageId, "L'identifiant de l'image est invalide.");
 }
 
 function erreurValidation(message) {
@@ -90,250 +88,211 @@ function lireDonneesImage(body, { creation = false } = {}) {
   return donnees;
 }
 
-function obtenirCheminFichier(url) {
-  if (typeof url !== "string" || !url.startsWith(publicUploadsPrefix)) return null;
-  let cheminRelatif;
-  try {
-    cheminRelatif = decodeURIComponent(url.slice(publicUploadsPrefix.length));
-  } catch {
-    return null;
-  }
-
-  const cheminAbsolu = path.resolve(uploadsDirectory, cheminRelatif);
-  const cheminRacine = path.resolve(uploadsDirectory);
-  if (cheminAbsolu !== cheminRacine
-    && !cheminAbsolu.startsWith(`${cheminRacine}${path.sep}`)) return null;
-  if (!cheminAbsolu.startsWith(`${vehicleUploadsDirectory}${path.sep}`)) return null;
-  return cheminAbsolu;
-}
-
-async function supprimerFichierLocal(url) {
-  const chemin = obtenirCheminFichier(url);
-  if (!chemin) return;
-  try {
-    await fs.unlink(chemin);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-}
-
-async function envoyerImageStorage(fichier, storagePath) {
-  const { data, error } = await obtenirClientSupabase()
-    .storage
-    .from(obtenirBucketImages())
-    .upload(storagePath, fichier.buffer, {
-      contentType: fichier.mimetype,
-      upsert: false,
-    });
-
-  if (error || !data?.path) {
-    const controlledError = new Error("L'envoi de l'image vers Supabase Storage a échoué.");
-    controlledError.status = 503;
-    controlledError.code = "SUPABASE_STORAGE_UPLOAD_FAILED";
-    controlledError.cause = error;
-    throw controlledError;
-  }
-  return data.path;
-}
-
-async function supprimerImageStorage(storagePath) {
-  const { error } = await obtenirClientSupabase()
-    .storage
-    .from(obtenirBucketImages())
-    .remove([storagePath]);
-
-  if (error) {
-    const controlledError = new Error("La suppression de l'image dans Supabase Storage a échoué.");
-    controlledError.status = 503;
-    controlledError.code = "SUPABASE_STORAGE_DELETE_FAILED";
-    controlledError.cause = error;
-    throw controlledError;
-  }
+function obtenirDelegateImage(categorie) {
+  return prisma[categorie.imageModel];
 }
 
 function estErreurPrisma(error, code) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 }
 
-async function retirerImagePrincipale(vehiculeId, transaction, imageId = null) {
-  const where = { vehiculeId, estPrincipale: true };
+async function retirerImagePrincipale(categorie, vehiculeId, transaction, imageId = null) {
+  const where = { [categorie.imageForeignKey]: vehiculeId, estPrincipale: true };
   if (imageId !== null) where.id = { not: imageId };
-  await transaction.imageVehicule.updateMany({
+  await transaction[categorie.imageModel].updateMany({
     where,
     data: { estPrincipale: false },
   });
 }
 
-async function definirImagePrincipaleSuivante(vehiculeId, transaction) {
-  const imageSuivante = await transaction.imageVehicule.findFirst({
-    where: { vehiculeId },
+async function definirImagePrincipaleSuivante(categorie, vehiculeId, transaction) {
+  const imageSuivante = await transaction[categorie.imageModel].findFirst({
+    where: { [categorie.imageForeignKey]: vehiculeId },
     orderBy: [{ ordreAffichage: "asc" }, { id: "asc" }],
   });
   if (imageSuivante) {
-    await transaction.imageVehicule.update({
+    await transaction[categorie.imageModel].update({
       where: { id: imageSuivante.id },
       data: { estPrincipale: true },
     });
   }
 }
 
-export async function ajouterImageVehicule(request, response) {
-  const fichier = request.file;
-  let storagePath;
-  let imageEnregistree = false;
+export function ajouterImageVehicule(categorieNom) {
+  const categorie = obtenirCategorie(categorieNom);
 
-  try {
-    const vehiculeId = lireVehiculeId(request);
-    const vehicule = await prisma.vehicule.findUnique({ where: { id: vehiculeId } });
-    if (!vehicule) throw Object.assign(new Error("Véhicule introuvable."), { status: 404 });
-    if (!fichier) throw erreurValidation("Un fichier image est obligatoire.");
+  return async function ajouterImageCategorie(request, response) {
+    const fichier = request.file;
+    let storagePath;
+    let imageEnregistree = false;
 
-    const donnees = lireDonneesImage(request.body ?? {}, { creation: true });
-    const extension = path.extname(fichier.originalname).toLowerCase();
-    storagePath = `vehicules/${vehiculeId}/${randomUUID()}${extension}`;
-    await envoyerImageStorage(fichier, storagePath);
+    try {
+      const vehiculeId = lireVehiculeId(request);
+      const vehicule = await prisma[categorie.model].findUnique({ where: { id: vehiculeId } });
+      if (!vehicule) throw Object.assign(new Error("Véhicule introuvable."), { status: 404 });
+      if (!fichier) throw erreurValidation("Un fichier image est obligatoire.");
 
-    const image = await prisma.$transaction(async (transaction) => {
-      const nombreImages = await transaction.imageVehicule.count({ where: { vehiculeId } });
-      const estPrincipale = nombreImages === 0 || donnees.estPrincipale === true;
-      if (estPrincipale) await retirerImagePrincipale(vehiculeId, transaction);
+      const donnees = lireDonneesImage(request.body ?? {}, { creation: true });
+      const extension = path.extname(fichier.originalname).toLowerCase();
+      storagePath = `${categorie.storagePrefix}/${vehiculeId}/${randomUUID()}${extension}`;
+      await envoyerBufferStorage(fichier.buffer, storagePath, fichier.mimetype);
 
-      return transaction.imageVehicule.create({
-        data: {
-          vehiculeId,
-          url: obtenirUrlPubliqueStorage(storagePath),
-          storagePath,
-          cloudinaryPublicId: null,
-          ...donnees,
-          estPrincipale,
+      const image = await prisma.$transaction(async (transaction) => {
+        const nombreImages = await transaction[categorie.imageModel].count({
+          where: { [categorie.imageForeignKey]: vehiculeId },
+        });
+        const estPrincipale = nombreImages === 0 || donnees.estPrincipale === true;
+        if (estPrincipale) await retirerImagePrincipale(categorie, vehiculeId, transaction);
+
+        return transaction[categorie.imageModel].create({
+          data: {
+            [categorie.imageForeignKey]: vehiculeId,
+            url: obtenirUrlPubliqueStorage(storagePath),
+            storagePath,
+            cloudinaryPublicId: null,
+            ...donnees,
+            estPrincipale,
+          },
+        });
+      });
+      imageEnregistree = true;
+      return response.status(201).json({ message: "Image ajoutée avec succès.", image });
+    } catch (error) {
+      if (storagePath && !imageEnregistree) {
+        await supprimerObjetStorage(storagePath).catch((cleanupError) => console.error(
+          "[supabase] Impossible de supprimer l'image après l'échec de l'enregistrement.",
+          cleanupError,
+        ));
+      }
+      if (estErreurPrisma(error, "P2003")) {
+        return response.status(400).json({ message: "Le véhicule indiqué est introuvable." });
+      }
+      if (error.status) return response.status(error.status).json({ message: error.message });
+      return response.status(500).json({ error: error.message });
+    }
+  };
+}
+
+export function listerImagesVehicule(categorieNom) {
+  const categorie = obtenirCategorie(categorieNom);
+
+  return async function listerImagesCategorie(request, response) {
+    try {
+      const vehiculeId = lireVehiculeId(request);
+      const vehicule = await prisma[categorie.model].findUnique({ where: { id: vehiculeId } });
+      if (!vehicule) return response.status(404).json({ message: "Véhicule introuvable." });
+
+      const images = await obtenirDelegateImage(categorie).findMany({
+        where: { [categorie.imageForeignKey]: vehiculeId },
+        orderBy: [{ ordreAffichage: "asc" }, { id: "asc" }],
+      });
+      return response.status(200).json({ images });
+    } catch (error) {
+      if (error.status) return response.status(error.status).json({ message: error.message });
+      return response.status(500).json({ error: error.message });
+    }
+  };
+}
+
+export function obtenirImageVehicule(categorieNom) {
+  const categorie = obtenirCategorie(categorieNom);
+
+  return async function obtenirImageCategorie(request, response) {
+    try {
+      const image = await obtenirDelegateImage(categorie).findFirst({
+        where: {
+          id: lireImageId(request),
+          [categorie.imageForeignKey]: lireVehiculeId(request),
         },
       });
-    });
-    imageEnregistree = true;
-    return response.status(201).json({ message: "Image ajoutée avec succès.", image });
-  } catch (error) {
-    if (storagePath && !imageEnregistree) {
-      await supprimerImageStorage(storagePath).catch((cleanupError) => console.error(
-        "[supabase] Impossible de supprimer l'image après l'échec de l'enregistrement.",
-        cleanupError,
-      ));
+      if (!image) return response.status(404).json({ message: "Image introuvable." });
+      return response.status(200).json({ image });
+    } catch (error) {
+      if (error.status) return response.status(error.status).json({ message: error.message });
+      return response.status(500).json({ error: error.message });
     }
-    if (estErreurPrisma(error, "P2002")) {
-      return response.status(409).json({ message: "Cette image existe déjà." });
-    }
-    if (estErreurPrisma(error, "P2003")) {
-      return response.status(400).json({ message: "Le véhicule indiqué est introuvable." });
-    }
-    if (error.status) return response.status(error.status).json({ message: error.message });
-    return response.status(500).json({ error: error.message });
-  }
+  };
 }
 
-export async function listerImagesVehicule(request, response) {
-  try {
-    const vehiculeId = lireVehiculeId(request);
-    const vehicule = await prisma.vehicule.findUnique({ where: { id: vehiculeId } });
-    if (!vehicule) return response.status(404).json({ message: "Véhicule introuvable." });
+export function modifierImageVehicule(categorieNom) {
+  const categorie = obtenirCategorie(categorieNom);
 
-    const images = await prisma.imageVehicule.findMany({
-      where: { vehiculeId },
-      orderBy: [{ ordreAffichage: "asc" }, { id: "asc" }],
-    });
-    return response.status(200).json({ images });
-  } catch (error) {
-    if (error.status) return response.status(error.status).json({ message: error.message });
-    return response.status(500).json({ error: error.message });
-  }
-}
-
-export async function obtenirImageVehicule(request, response) {
-  try {
-    const image = await prisma.imageVehicule.findUnique({ where: { id: lireImageId(request) } });
-    if (!image) return response.status(404).json({ message: "Image introuvable." });
-    return response.status(200).json({ image });
-  } catch (error) {
-    if (error.status) return response.status(error.status).json({ message: error.message });
-    return response.status(500).json({ error: error.message });
-  }
-}
-
-export async function modifierImageVehicule(request, response) {
-  try {
-    const imageId = lireImageId(request);
-    const donnees = lireDonneesImage(request.body ?? {});
-    const image = await prisma.$transaction(async (transaction) => {
-      const existante = await transaction.imageVehicule.findUnique({ where: { id: imageId } });
-      if (!existante) return null;
-
-      const donneesFinales = { ...donnees };
-      if (donnees.estPrincipale === true) {
-        await retirerImagePrincipale(existante.vehiculeId, transaction, imageId);
-      }
-
-      if (donnees.estPrincipale === false && existante.estPrincipale) {
-        const imageSuivante = await transaction.imageVehicule.findFirst({
-          where: { vehiculeId: existante.vehiculeId, id: { not: imageId } },
-          orderBy: [{ ordreAffichage: "asc" }, { id: "asc" }],
+  return async function modifierImageCategorie(request, response) {
+    try {
+      const vehiculeId = lireVehiculeId(request);
+      const imageId = lireImageId(request);
+      const donnees = lireDonneesImage(request.body ?? {});
+      const image = await prisma.$transaction(async (transaction) => {
+        const existante = await transaction[categorie.imageModel].findFirst({
+          where: { id: imageId, [categorie.imageForeignKey]: vehiculeId },
         });
-        if (imageSuivante) {
-          donneesFinales.estPrincipale = false;
-          await transaction.imageVehicule.update({
-            where: { id: imageSuivante.id },
-            data: { estPrincipale: true },
-          });
-        } else {
-          donneesFinales.estPrincipale = true;
+        if (!existante) return null;
+
+        const donneesFinales = { ...donnees };
+        if (donnees.estPrincipale === true) {
+          await retirerImagePrincipale(categorie, vehiculeId, transaction, imageId);
         }
-      }
 
-      return transaction.imageVehicule.update({ where: { id: imageId }, data: donneesFinales });
-    });
+        if (donnees.estPrincipale === false && existante.estPrincipale) {
+          const imageSuivante = await transaction[categorie.imageModel].findFirst({
+            where: { [categorie.imageForeignKey]: vehiculeId, id: { not: imageId } },
+            orderBy: [{ ordreAffichage: "asc" }, { id: "asc" }],
+          });
+          if (imageSuivante) {
+            donneesFinales.estPrincipale = false;
+            await transaction[categorie.imageModel].update({
+              where: { id: imageSuivante.id },
+              data: { estPrincipale: true },
+            });
+          } else {
+            donneesFinales.estPrincipale = true;
+          }
+        }
 
-    if (!image) return response.status(404).json({ message: "Image introuvable." });
-    return response.status(200).json({ message: "Image modifiée avec succès.", image });
-  } catch (error) {
-    if (error.status) return response.status(error.status).json({ message: error.message });
-    return response.status(500).json({ error: error.message });
-  }
+        return transaction[categorie.imageModel].update({
+          where: { id: imageId },
+          data: donneesFinales,
+        });
+      });
+
+      if (!image) return response.status(404).json({ message: "Image introuvable." });
+      return response.status(200).json({ message: "Image modifiée avec succès.", image });
+    } catch (error) {
+      if (error.status) return response.status(error.status).json({ message: error.message });
+      return response.status(500).json({ error: error.message });
+    }
+  };
 }
 
-export async function supprimerImageVehicule(request, response) {
-  try {
-    const imageId = lireImageId(request);
-    const image = await prisma.imageVehicule.findUnique({ where: { id: imageId } });
-    if (!image) return response.status(404).json({ message: "Image introuvable." });
+export function supprimerImageVehicule(categorieNom) {
+  const categorie = obtenirCategorie(categorieNom);
 
-    if (image.storagePath) {
-      await supprimerImageStorage(image.storagePath);
-    } else if (image.cloudinaryPublicId) {
-      // Compatibilité avec les anciennes images Cloudinary.
-      await supprimerImageCloudinary(image.cloudinaryPublicId);
-    }
+  return async function supprimerImageCategorie(request, response) {
+    try {
+      const vehiculeId = lireVehiculeId(request);
+      const imageId = lireImageId(request);
+      const image = await obtenirDelegateImage(categorie).findFirst({
+        where: { id: imageId, [categorie.imageForeignKey]: vehiculeId },
+      });
+      if (!image) return response.status(404).json({ message: "Image introuvable." });
 
-    await prisma.$transaction(async (transaction) => {
-      await transaction.imageVehicule.delete({ where: { id: imageId } });
-      if (image.estPrincipale) {
-        await definirImagePrincipaleSuivante(image.vehiculeId, transaction);
+      if (image.storagePath) await supprimerObjetStorage(image.storagePath);
+      else if (image.cloudinaryPublicId) await supprimerImageCloudinary(image.cloudinaryPublicId);
+
+      await prisma.$transaction(async (transaction) => {
+        await transaction[categorie.imageModel].delete({ where: { id: imageId } });
+        if (image.estPrincipale) {
+          await definirImagePrincipaleSuivante(categorie, vehiculeId, transaction);
+        }
+      });
+
+      return response.status(200).json({ message: "Image supprimée avec succès." });
+    } catch (error) {
+      if (estErreurPrisma(error, "P2025")) {
+        return response.status(404).json({ message: "Image introuvable." });
       }
-    });
-
-    if (!image.storagePath && !image.cloudinaryPublicId) {
-      try {
-        await supprimerFichierLocal(image.url);
-      } catch (error) {
-        return response.status(500).json({
-          message: "L'image a été supprimée de la base, mais son fichier n'a pas pu être supprimé.",
-          error: error.message,
-        });
-      }
+      if (error.status) return response.status(error.status).json({ message: error.message });
+      return response.status(500).json({ error: error.message });
     }
-
-    return response.status(200).json({ message: "Image supprimée avec succès." });
-  } catch (error) {
-    if (estErreurPrisma(error, "P2025")) {
-      return response.status(404).json({ message: "Image introuvable." });
-    }
-    if (error.status) return response.status(error.status).json({ message: error.message });
-    return response.status(500).json({ error: error.message });
-  }
+  };
 }

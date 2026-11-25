@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { gererErreurUpload } from "./middlewares/upload-image.middleware.js";
 import accueilRoutes from "./routes/accueil.routes.js";
 import contactRoutes from "./routes/contact.routes.js";
-import imagesVehiculesRoutes from "./routes/images-vehicules.routes.js";
-import vehiculesRoutes from "./routes/vehicules.routes.js";
+import { creerRoutesImagesVehicules } from "./routes/images-vehicules.routes.js";
+import { creerRoutesVehicules } from "./routes/vehicules.routes.js";
 
 const uploadsDirectory = fileURLToPath(new URL("../uploads", import.meta.url));
 
@@ -51,8 +51,16 @@ app.get("/api/health", (_request, response) => {
 
 app.use("/api/accueil", accueilRoutes);
 app.use("/api/contact", contactRoutes);
-app.use("/api/vehicules", vehiculesRoutes);
-app.use("/api/vehicules/:vehiculeId/images", imagesVehiculesRoutes);
+app.use("/api/vehicules/neufs", creerRoutesVehicules("neufs"));
+app.use("/api/vehicules/occasions", creerRoutesVehicules("occasions"));
+app.use(
+  "/api/vehicules/neufs/:vehiculeId/images",
+  creerRoutesImagesVehicules("neufs"),
+);
+app.use(
+  "/api/vehicules/occasions/:vehiculeId/images",
+  creerRoutesImagesVehicules("occasions"),
+);
 
 app.use(gererErreurUpload);
 

@@ -8,12 +8,11 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-model Vehicule {
+model VehiculeNeuf {
   id                      Int                      @id @default(autoincrement())
   reference               String                   @unique @db.VarChar(32)
   marque                  String                   @db.VarChar(100)
   modele                  String                   @db.VarChar(120)
-  typeVehicule            TypeVehicule
   anneeFabrication        Int                      @db.SmallInt
   typeCarburant           TypeCarburant
   typeBoiteVitesse        TypeBoiteVitesse
@@ -30,14 +29,41 @@ model Vehicule {
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
 
-  images ImageVehicule[]
+  imagesNeuf ImageVehicule[] @relation("ImagesVehiculeNeuf")
 
-  @@map("Vehicules")
+  @@map("VehiculesNeufs")
+}
+
+model VehiculeOccasion {
+  id                      Int                      @id @default(autoincrement())
+  reference               String                   @unique @db.VarChar(32)
+  marque                  String                   @db.VarChar(100)
+  modele                  String                   @db.VarChar(120)
+  anneeFabrication        Int                      @db.SmallInt
+  typeCarburant           TypeCarburant
+  typeBoiteVitesse        TypeBoiteVitesse
+  kilometrageKm           Int                      @default(0)
+  puissanceCh             Int?                     @db.SmallInt
+  couleur                 String?                  @db.VarChar(50)
+  nombrePortes            Int?                     @db.SmallInt
+  nombrePlaces            Int?                     @db.SmallInt
+  prixHt                  Decimal                  @db.Decimal(12, 2)
+  statutCommercial        StatutCommercial?        @default(DISPONIBLE)
+  statutApprovisionnement StatutApprovisionnement? @default(EN_STOCK)
+  estMisEnAvant           Boolean?                 @default(false)
+  description             String?                  @db.Text
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+
+  imagesOccasion ImageVehicule[] @relation("ImagesVehiculeOccasion")
+
+  @@map("VehiculesOccasion")
 }
 
 model ImageVehicule {
   id                 Int      @id @default(autoincrement())
-  vehiculeId         Int
+  vehiculeNeufId     Int?
+  vehiculeOccasionId Int?
   url                String   @db.VarChar(500)
   cloudinaryPublicId String?  @db.VarChar(255)
   storagePath        String?  @db.VarChar(500)
@@ -47,17 +73,12 @@ model ImageVehicule {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  vehicule Vehicule @relation(fields: [vehiculeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  vehiculeNeuf     VehiculeNeuf?     @relation("ImagesVehiculeNeuf", fields: [vehiculeNeufId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  vehiculeOccasion VehiculeOccasion? @relation("ImagesVehiculeOccasion", fields: [vehiculeOccasionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
-  @@index([vehiculeId])
-  @@map("ImageVehicules")
-}
-
-enum TypeVehicule {
-  NEUF
-  OCCASION
-  MOINS_5_ANS @map("-5ANS")
-  MOINS_3_ANS @map("-3ANS")
+  @@index([vehiculeOccasionId])
+  @@index([vehiculeNeufId])
+  @@map("ImagesVehicules")
 }
 
 enum TypeCarburant {

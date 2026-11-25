@@ -1,139 +1,102 @@
 # Millésime Auto — Backend
 
-Backend REST du site Millésime Auto, développé avec Node.js, Express, Prisma et PostgreSQL.
+API REST du site Millésime Auto avec Node.js, Express, Prisma 6.19.3,
+PostgreSQL Supabase et Supabase Storage.
 
-Le projet utilise les modules ES (`import` / `export`).
+Le backend utilise les modules ES (`import` / `export`). Le frontend Next.js
+est indépendant et n'est pas modifié par ce projet.
 
 ## Prérequis
 
-- Node.js 20 ou version compatible ;
+- Node.js compatible avec les modules ES utilisés par le projet ;
 - npm ;
-- PostgreSQL disponible ;
-- un projet Supabase avec Storage pour les nouvelles images ;
-- un compte SMTP pour le formulaire de contact.
+- un projet Supabase avec une base PostgreSQL accessible ;
+- un bucket Storage public nommé `vehicules` ;
+- un compte SMTP configuré pour utiliser `POST /api/contact`.
 
 ## Installation
 
-Depuis ce dossier :
-
 ```bash
 npm install
+cp .env.example .env
 ```
 
-## Variables d'environnement
+Créer `.env` à la racine de `back-end/` à partir de `.env.example`. Ne jamais
+versionner `.env`.
 
-Créer un fichier `.env` à la racine du backend. Ne jamais le versionner.
-
-### Application et PostgreSQL
+Variables principales :
 
 ```env
 NODE_ENV=development
 PORT=4000
 CORS_ORIGIN=http://localhost:3000
-
-DATABASE_URL=postgresql://utilisateur:mot_de_passe@hote:5432/nom_base
-DB_SSL=true
-DB_SSL_REJECT_UNAUTHORIZED=true
-DB_SSL_CA=
-```
-
-Pour Supabase, `DATABASE_URL` doit contenir l'URL PostgreSQL fournie par
-Supabase. Ne jamais committer cette URL avec son vrai mot de passe. `DB_SSL`
-est activé par défaut par le backend lorsqu'il est absent, mais il est
-recommandé de le déclarer explicitement.
-
-### Supabase Storage et anciennes images Cloudinary
-
-Les nouvelles images sont envoyées vers le bucket Supabase Storage `vehicules` :
-
-```env
-SUPABASE_URL=https://votre-projet.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=
+DATABASE_URL="postgresql://USER:PASSWORD@POOLER_HOST:5432/DATABASE"
+DIRECT_URL="postgresql://USER:PASSWORD@DIRECT_HOST:5432/DATABASE"
+SUPABASE_URL="https://PROJECT_REF.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="SERVER_ONLY_KEY"
 SUPABASE_STORAGE_BUCKET=vehicules
 ```
 
-La clé `SUPABASE_SERVICE_ROLE_KEY` reste uniquement côté backend. Les anciennes
-images peuvent encore utiliser Cloudinary :
+Les variables SMTP sont nécessaires uniquement pour `POST /api/contact`. Les
+variables Cloudinary restent disponibles pour les anciennes références, mais
+les nouvelles images utilisent Supabase Storage.
 
-```env
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-```
+Variables SMTP utilisées : `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+`SMTP_USER`, `SMTP_PASSWORD`, `CONTACT_RECIPIENT_EMAIL` et
+`CONTACT_FROM_EMAIL`.
 
-L'absence de ces variables n'empêche pas le démarrage du serveur. Elle provoque
-une erreur contrôlée lors d'un upload ou d'une suppression Cloudinary.
-
-### SMTP et formulaire de contact
-
-```env
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=
-SMTP_PASSWORD=
-CONTACT_RECIPIENT_EMAIL=
-CONTACT_FROM_EMAIL=
-```
-
-Sans configuration SMTP, la route de contact renvoie une erreur contrôlée lors
-de l'envoi.
+Variables Cloudinary conservées pour les anciennes images :
+`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET`.
 
 ## Démarrage
-
-Mode développement avec redémarrage automatique :
 
 ```bash
 npm run dev
 ```
 
-Mode normal :
+Ou en mode normal :
 
 ```bash
 npm start
 ```
 
-Le serveur écoute par défaut sur `http://localhost:4000`.
+Le serveur se connecte à PostgreSQL avant d'accepter les requêtes. Le schéma
+est géré exclusivement avec Prisma Migrations ; aucune synchronisation
+automatique n'est exécutée au démarrage.
 
-Au démarrage, le backend :
+## Base de données
 
-1. charge les variables d'environnement ;
-2. se connecte à PostgreSQL ;
-3. vérifie la connexion Prisma ;
-4. démarre Express si ces opérations réussissent.
+Les véhicules sont séparés en deux tables :
 
-Les changements de structure PostgreSQL sont réalisés avec Prisma Migrations.
-Le serveur ne modifie pas automatiquement le schéma au démarrage.
+- `VehiculesNeufs`
+- `VehiculesOccasion`
 
-## Vérification de santé
+Les images sont regroupées dans une table commune `ImagesVehicules`. Chaque
+ligne référence exactement un véhicule neuf ou un véhicule d'occasion grâce à
+deux clés étrangères nullable et une contrainte PostgreSQL `CHECK`.
+
+Les références sont uniques dans chaque table et globalement uniques entre les
+deux catégories grâce aux contraintes PostgreSQL et aux triggers de la
+migration de séparation.
+
+Les images sont supprimées en base avec leur véhicule grâce à `ON DELETE
+CASCADE`. Les fichiers Supabase Storage sont supprimés par le backend avant la
+suppression du véhicule ou de l'image.
+
+Commandes Prisma :
+
+```bash
+npx prisma validate
+npx prisma generate
+npx prisma migrate status
+npx prisma migrate deploy
+```
+
+## Route de santé
 
 ```http
 GET /api/health
 ```
-
-Réponse attendue :
-
-```json
-{
-  "status": "ok",
-  "service": "millesime-auto-api"
-}
-```
-
-## Routes principales
-
-Toutes les réponses sont au format JSON. Sauf indication contraire, le
-frontend doit traiter toute réponse dont le statut est supérieur ou égal à
-400 comme une erreur.
-
-### 1. Santé de l'API
-
-```http
-GET /api/health
-```
-
-Cette route vérifie que l'application Express répond. Elle ne remplace pas un
-test détaillé de chaque service métier.
 
 Réponse `200` :
 
@@ -144,428 +107,212 @@ Réponse `200` :
 }
 ```
 
-### 2. Véhicules
+## API des véhicules neufs
 
-Préfixe : `/api/vehicules`
+Préfixe : `/api/vehicules/neufs`
 
-#### Lister les véhicules
-
-```http
-GET /api/vehicules
-```
-
-Paramètres de requête facultatifs :
-
-| Paramètre | Type | Fonctionnement |
+| Méthode | Endpoint | Fonction |
 |---|---|---|
-| `reference` | texte | Recherche partielle dans la référence. |
-| `marque` | texte | Recherche partielle dans la marque. |
-| `modele` | texte | Recherche partielle dans le modèle. |
-| `typeVehicule` | enum | `NEUF`, `OCCASION`, `-5ANS`, `-3ANS`. |
-| `typeCarburant` | enum | `ESSENCE`, `DIESEL`, `HYBRIDE`, `ELECTRIQUE`, `GPL`, `AUTRE`. |
-| `typeBoiteVitesse` | enum | `MANUELLE` ou `AUTOMATIQUE`. |
-| `statutCommercial` | enum | `DISPONIBLE`, `RESERVE` ou `VENDU`. |
-| `statutApprovisionnement` | enum | `EN_STOCK` ou `SUR_COMMANDE`. |
-| `prixMin`, `prixMax` | nombre | Bornes inclusives appliquées à `prixHt`. |
-| `anneeMin`, `anneeMax` | entier | Bornes inclusives appliquées à `anneeFabrication`. Minimum : 1900. |
-| `kilometrageMin`, `kilometrageMax` | entier | Bornes inclusives appliquées à `kilometrageKm`. Minimum : 0. |
-| `page` | entier | Page demandée, défaut `1`. |
-| `limit` | entier | Résultats par page, de `1` à `100`, défaut `10`. |
-| `tri` | enum | `prix`, `annee`, `kilometrage` ou `dateCreation`. |
-| `ordre` | enum | `ASC` ou `DESC`, défaut `DESC`. |
+| GET | `/api/vehicules/neufs` | Liste filtrée et paginée |
+| GET | `/api/vehicules/neufs/:id` | Détail avec images |
+| POST | `/api/vehicules/neufs` | Création avec 0 à 10 images facultatives |
+| PUT | `/api/vehicules/neufs/:id` | Modification partielle |
+| DELETE | `/api/vehicules/neufs/:id` | Suppression et nettoyage des images |
 
-Les filtres sont combinés avec `AND`. Exemple : une recherche par marque,
-carburant et prix retourne uniquement les véhicules qui respectent les trois
-conditions.
+## API des véhicules d'occasion
 
-Les recherches de texte sont partielles et la casse dépend de la collation
-PostgreSQL. Les paramètres absents ne filtrent pas les résultats. Les paramètres
-numériques invalides, les enums inconnus et la pagination incorrecte renvoient
-`400`.
+Préfixe : `/api/vehicules/occasions`
 
-Exemple :
+| Méthode | Endpoint | Fonction |
+|---|---|---|
+| GET | `/api/vehicules/occasions` | Liste filtrée et paginée |
+| GET | `/api/vehicules/occasions/:id` | Détail avec images |
+| POST | `/api/vehicules/occasions` | Création avec 0 à 10 images facultatives |
+| PUT | `/api/vehicules/occasions/:id` | Modification partielle |
+| DELETE | `/api/vehicules/occasions/:id` | Suppression et nettoyage des images |
 
-```http
-GET /api/vehicules?marque=Renault&typeCarburant=DIESEL&prixMax=20000&page=1&limit=10
-```
+Les anciennes routes génériques `/api/vehicules` et
+`/api/vehicules/:id/images` n'existent plus.
 
-Réponse `200` :
+### Champs de création
 
-```json
-{
-  "vehicules": [
-    {
-      "id": 4,
-      "reference": "MA-001",
-      "marque": "Renault",
-      "modele": "Clio",
-      "estMisEnAvant": false
-    }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 10,
-    "total": 1,
-    "totalPages": 1
-  }
-}
-```
+Les champs obligatoires sont :
 
-Une recherche sans résultat renvoie `200` avec `vehicules: []`.
+- `reference` : chaîne de 32 caractères maximum, unique globalement ;
+- `marque` : chaîne de 100 caractères maximum ;
+- `modele` : chaîne de 120 caractères maximum ;
+- `anneeFabrication` : entier supérieur ou égal à 1900 ;
+- `typeCarburant` : `ESSENCE`, `DIESEL`, `HYBRIDE`, `ELECTRIQUE`, `GPL` ou `AUTRE` ;
+- `typeBoiteVitesse` : `MANUELLE` ou `AUTOMATIQUE` ;
+- `prixHt` : nombre positif ou nul.
 
-#### Consulter un véhicule
+Les champs facultatifs sont `kilometrageKm`, `puissanceCh`, `couleur`,
+`nombrePortes`, `nombrePlaces`, `statutCommercial`,
+`statutApprovisionnement`, `estMisEnAvant` et `description`.
+
+### Création JSON sans image
 
 ```http
-GET /api/vehicules/:id
-```
-
-- `id` doit être un entier positif ;
-- réponse `200` : `{ "vehicule": { ... } }` avec les images du véhicule ;
-- réponse `400` : identifiant invalide ;
-- réponse `404` : véhicule inexistant ;
-- réponse `500` : erreur serveur ou base de données.
-
-Exemple :
-
-```http
-GET /api/vehicules/4
-```
-
-#### Créer un véhicule
-
-```http
-POST /api/vehicules
+POST /api/vehicules/neufs
 Content-Type: application/json
 ```
 
-Champs obligatoires : `reference`, `marque`, `modele`, `typeVehicule`,
-`anneeFabrication`, `typeCarburant`, `typeBoiteVitesse` et `prixHt`.
-
-Champs facultatifs : `kilometrageKm`, `puissanceCh`, `couleur`, `nombrePortes`,
-`nombrePlaces`, `statutCommercial`, `statutApprovisionnement`, `estMisEnAvant`
-et `description`.
-
-Exemple :
-
 ```json
 {
-  "reference": "MA-001",
+  "reference": "MA-NEUF-001",
   "marque": "Renault",
-  "modele": "Clio",
-  "typeVehicule": "OCCASION",
-  "anneeFabrication": 2023,
-  "typeCarburant": "DIESEL",
-  "typeBoiteVitesse": "MANUELLE",
-  "kilometrageKm": 35000,
-  "prixHt": 15000,
-  "estMisEnAvant": false,
-  "description": "Véhicule disponible."
-}
-```
-
-Réponses :
-
-- `201` : véhicule créé avec la propriété `vehicule` ;
-- `400` : champ obligatoire absent, valeur invalide ou enum incorrect ;
-- `409` : la référence existe déjà ;
-- `500` : erreur serveur.
-
-La référence est unique. `estMisEnAvant` vaut `false` par défaut si le champ
-n'est pas fourni.
-
-#### Modifier un véhicule
-
-```http
-PUT /api/vehicules/:id
-Content-Type: application/json
-```
-
-La modification est partielle : un ou plusieurs champs peuvent être envoyés.
-Le corps ne peut pas être vide.
-
-Exemple pour sélectionner un véhicule :
-
-```json
-{
+  "modele": "Megane E-Tech",
+  "anneeFabrication": 2025,
+  "typeCarburant": "ELECTRIQUE",
+  "typeBoiteVitesse": "AUTOMATIQUE",
+  "prixHt": 32000,
   "estMisEnAvant": true
 }
 ```
 
-Réponses : `200` si la modification réussit, `400` si les données sont
-invalides, `404` si le véhicule n'existe pas, `409` si une référence provoque
-un doublon et `500` en cas d'erreur serveur.
+Remplacer `neufs` par `occasions` pour créer un véhicule d'occasion.
 
-#### Supprimer un véhicule
+### Création multipart avec plusieurs images
 
 ```http
-DELETE /api/vehicules/:id
+POST /api/vehicules/occasions
+Content-Type: multipart/form-data
 ```
 
-- `200` : suppression réussie ;
-- `400` : identifiant invalide ;
-- `404` : véhicule inexistant ;
-- `409` : suppression refusée par une contrainte de clé étrangère ;
-- `500` : erreur serveur.
+Dans Postman, utiliser `Body > form-data`. Le champ `images` est facultatif et
+peut être répété de 1 à 10 fois. Chaque fichier doit être au format JPEG, JPG,
+PNG ou WEBP et ne doit pas dépasser 5 Mo. Les valeurs numériques et booléennes
+envoyées comme texte sont converties et validées côté backend.
 
-Les images associées sont supprimées en base par Prisma. Les nouvelles images
-sont supprimées dans Supabase Storage ; les anciennes références Cloudinary et
-les anciennes images locales restent compatibles.
+Exemple de champs :
 
-### 3. Véhicules à la une
+```text
+reference=MA-OCC-001
+marque=Peugeot
+modele=208
+anneeFabrication=2022
+typeCarburant=ESSENCE
+typeBoiteVitesse=MANUELLE
+kilometrageKm=35000
+prixHt=15000
+images=<photo-1>
+images=<photo-2>
+images=<photo-3>
+```
+
+Chaque fichier est enregistré dans l'ordre d'envoi. La première image est
+principale (`estPrincipale: true`, `ordreAffichage: 0`) et les suivantes ne le
+sont pas. Pour les anciennes intégrations, le champ unique `image` reste
+accepté ; il est toutefois recommandé d'utiliser `images` pour toute nouvelle
+requête.
+
+Une requête contenant plus de 10 images est rejetée avec HTTP `400`. Les
+formats non autorisés et les fichiers dépassant 5 Mo sont également rejetés
+avec HTTP `400`. En cas d'échec après le début de l'upload, les fichiers déjà
+envoyés et le véhicule créé sont nettoyés autant que possible.
+
+L'image est enregistrée dans Supabase Storage sous :
+
+```text
+neufs/<id>/<uuid>.<extension>
+occasions/<id>/<uuid>.<extension>
+```
+
+La première image devient automatiquement principale avec `ordreAffichage: 0`.
+
+### Filtres, pagination et tri
+
+Les routes de liste acceptent :
+
+| Paramètre | Fonction |
+|---|---|
+| `reference` | recherche partielle |
+| `marque` | recherche partielle |
+| `modele` | recherche partielle |
+| `typeCarburant` | filtre exact |
+| `typeBoiteVitesse` | filtre exact |
+| `statutCommercial` | `DISPONIBLE`, `RESERVE`, `VENDU` |
+| `statutApprovisionnement` | `EN_STOCK`, `SUR_COMMANDE` |
+| `prixMin`, `prixMax` | bornes sur `prixHt` |
+| `anneeMin`, `anneeMax` | bornes sur `anneeFabrication` |
+| `kilometrageMin`, `kilometrageMax` | bornes sur `kilometrageKm` |
+| `page` | défaut `1` |
+| `limit` | de `1` à `100`, défaut `10` |
+| `tri` | `prix`, `annee`, `kilometrage`, `dateCreation` |
+| `ordre` | `ASC` ou `DESC`, défaut `DESC` |
+
+Exemple :
+
+```http
+GET /api/vehicules/occasions?marque=Peugeot&typeCarburant=ESSENCE&prixMax=20000&page=1&limit=10
+```
+
+Les filtres sont combinés avec `AND`. Une recherche sans résultat renvoie
+`200` avec `vehicules: []`.
+
+## API des images
+
+Les routes sont séparées par catégorie :
+
+```text
+/api/vehicules/neufs/:vehiculeId/images
+/api/vehicules/occasions/:vehiculeId/images
+```
+
+Méthodes disponibles pour chaque catégorie :
+
+| Méthode | Suffixe | Fonction |
+|---|---|---|
+| GET | `/images` | liste des images |
+| POST | `/images` | ajout multipart |
+| GET | `/images/:imageId` | détail d'une image |
+| PUT | `/images/:imageId` | modification des métadonnées |
+| DELETE | `/images/:imageId` | suppression Storage et PostgreSQL |
+
+Le POST utilise `multipart/form-data` avec le champ fichier `image`. Les
+champs facultatifs sont `texteAlternatif`, `ordreAffichage` et
+`estPrincipale`.
+
+Une seule image principale est conservée par véhicule. Lorsqu'une image
+principale est supprimée, une autre image est automatiquement promue.
+
+## Véhicules à la une
 
 ```http
 GET /api/accueil/vehicules
 ```
 
-Cette route est destinée à la page d'accueil. Elle ne demande aucun corps ni
-paramètre.
+La route rassemble les véhicules neufs et d'occasion dont
+`estMisEnAvant=true`. Chaque objet contient `categorie`, avec la valeur
+`NEUF` ou `OCCASION`, ainsi que ses images triées : image principale en
+premier, puis `ordreAffichage` et `id`.
 
-Elle retourne uniquement les véhicules dont `estMisEnAvant` vaut `true`.
-Les véhicules sont triés de manière stable par identifiant croissant.
-
-Pour chaque véhicule :
-
-1. l'image principale est placée en premier ;
-2. les autres images sont triées par `ordreAffichage` croissant ;
-3. l'identifiant de l'image départage les égalités.
-
-Réponse `200` :
-
-```json
-{
-  "vehicules": [
-    {
-      "id": 4,
-      "reference": "MA-001",
-      "marque": "Renault",
-      "modele": "Clio",
-      "estMisEnAvant": true,
-      "images": [
-        {
-          "id": 1,
-          "url": "https://res.cloudinary.com/exemple/image/upload/...",
-          "cloudinaryPublicId": "millesime-auto/vehicules/4/image",
-          "estPrincipale": true,
-          "ordreAffichage": 0
-        }
-      ]
-    }
-  ]
-}
-```
-
-Si aucun véhicule n'est sélectionné, la réponse reste `200` :
+Si aucun véhicule n'est sélectionné :
 
 ```json
 { "vehicules": [] }
 ```
 
-### 4. Images des véhicules
-
-Préfixe : `/api/vehicules/:vehiculeId/images`
-
-Les nouvelles images sont stockées sur Cloudinary. Les anciennes images dont
-`url` commence par `/uploads/` restent servies localement.
-
-#### Lister les images
-
-```http
-GET /api/vehicules/:vehiculeId/images
-```
-
-Réponse `200` :
-
-```json
-{
-  "images": [
-    {
-      "id": 1,
-      "url": "https://res.cloudinary.com/exemple/image/upload/...",
-      "cloudinaryPublicId": "millesime-auto/vehicules/4/image",
-      "texteAlternatif": "Vue avant",
-      "estPrincipale": true,
-      "ordreAffichage": 0
-    }
-  ]
-}
-```
-
-Cette route trie les images par `ordreAffichage`, puis par `id`. Pour obtenir
-l'ordre spécifique de la page d'accueil, utiliser `/api/accueil/vehicules`.
-
-Réponses possibles : `400` identifiant invalide, `404` véhicule inexistant,
-`200` tableau vide si le véhicule n'a pas d'image, ou `500` erreur serveur.
-
-#### Ajouter une image
-
-```http
-POST /api/vehicules/:vehiculeId/images
-Content-Type: multipart/form-data
-```
-
-Dans Postman, choisir `Body > form-data` :
-
-| Clé | Type | Obligatoire | Description |
-|---|---|---:|---|
-| `image` | File | Oui | JPEG, JPG, PNG ou WEBP, 5 Mo maximum. |
-| `texteAlternatif` | Text | Non | 255 caractères maximum. |
-| `ordreAffichage` | Text | Non | Entier supérieur ou égal à 0, défaut `0`. |
-| `estPrincipale` | Text | Non | `true` ou `false`. |
-
-Le champ fichier doit obligatoirement s'appeler `image`. Le frontend ne doit
-pas définir lui-même l'en-tête `Content-Type` avec une boundary.
-
-Règles :
-
-- le véhicule doit exister ;
-- la première image devient automatiquement principale ;
-- demander `estPrincipale: true` retire ce statut à l'ancienne image ;
-- plusieurs images sont autorisées ;
-- l'URL Cloudinary et le `cloudinaryPublicId` sont renvoyés dans la réponse.
-
-Réponses :
-
-- `201` : image créée ;
-- `400` : fichier absent, format non accepté, fichier trop volumineux ou
-  métadonnées invalides ;
-- `404` : véhicule inexistant ;
-- `503` : Cloudinary non configuré ou indisponible ;
-- `500` : erreur PostgreSQL ou erreur interne.
-
-#### Consulter une image
-
-```http
-GET /api/vehicules/:vehiculeId/images/:imageId
-```
-
-- `200` : `{ "image": { ... } }` ;
-- `400` : identifiant invalide ;
-- `404` : image inexistante ;
-- `500` : erreur serveur.
-
-Le contrôleur actuel recherche principalement avec `imageId`. Le frontend doit
-donc toujours utiliser l'association correcte entre `vehiculeId` et `imageId`.
-
-#### Modifier les métadonnées d'une image
-
-```http
-PUT /api/vehicules/:vehiculeId/images/:imageId
-Content-Type: application/json
-```
-
-Le fichier lui-même ne peut pas être remplacé par cette route. Seuls les champs
-suivants sont modifiables :
-
-```json
-{
-  "texteAlternatif": "Nouvelle description",
-  "ordreAffichage": 1,
-  "estPrincipale": true
-}
-```
-
-Au moins un champ doit être fourni.
-
-Si `estPrincipale` passe à `true`, l'ancienne image principale est désactivée.
-Si l'image principale est désactivée, une autre image est automatiquement
-choisie. Si elle est la seule image, elle reste principale.
-
-Réponses : `200` succès, `400` données invalides, `404` image inexistante et
-`500` erreur serveur.
-
-#### Supprimer une image
-
-```http
-DELETE /api/vehicules/:vehiculeId/images/:imageId
-```
-
-La suppression retire :
-
-- l'enregistrement PostgreSQL ;
-- le fichier local si l'image est une ancienne image `/uploads/...` ;
-- la ressource Cloudinary si `cloudinaryPublicId` est renseigné.
-
-Si l'image supprimée était principale, une autre image est sélectionnée selon
-son ordre d'affichage. Si c'était la dernière image, le véhicule n'a plus
-d'image.
-
-Réponses :
-
-- `200` : suppression réussie ;
-- `400` : identifiant invalide ;
-- `404` : image inexistante ;
-- `503` : suppression Cloudinary impossible, l'enregistrement PostgreSQL est conservé ;
-- `500` : erreur de base ou suppression locale impossible.
-
-### 5. Contact
+## Contact
 
 ```http
 POST /api/contact
 Content-Type: application/json
 ```
 
-Corps JSON :
+Champs obligatoires : `nom`, `email`, `sujet`, `message`.
+Champ facultatif : `telephone`. Le champ honeypot `website` doit rester vide.
 
-| Champ | Obligatoire | Contraintes |
-|---|---:|---|
-| `nom` | Oui | Chaîne non vide, 100 caractères maximum. |
-| `email` | Oui | Adresse e-mail valide, 254 caractères maximum. |
-| `telephone` | Non | Chaîne, 30 caractères maximum. |
-| `sujet` | Oui | Chaîne non vide, 150 caractères maximum. |
-| `message` | Oui | Chaîne non vide, 5 000 caractères maximum. |
-| `website` | Non | Champ honeypot, doit rester vide. |
+La route est limitée à 5 requêtes par IP sur 15 minutes et utilise Nodemailer
+avec les variables SMTP du fichier `.env`.
 
-Exemple :
-
-```json
-{
-  "nom": "Jean Dupont",
-  "email": "jean.dupont@example.com",
-  "telephone": "0601020304",
-  "sujet": "Demande d'information",
-  "message": "Bonjour, je souhaite obtenir des informations."
-}
-```
-
-Réponses :
-
-- `200` : `{ "message": "Votre message a été envoyé avec succès." }` ;
-- `400` : données invalides ou honeypot rempli ;
-- `429` : plus de 5 requêtes par IP sur 15 minutes ;
-- `503` : SMTP absent, mal configuré ou indisponible.
-
-L'adresse du visiteur est placée dans `replyTo`. Elle n'est jamais utilisée
-comme adresse expéditrice.
-
-## Structure du projet
-
-```text
-src/
-├── config/          # Prisma, PostgreSQL, Supabase Storage et Cloudinary legacy
-├── controllers/     # logique des endpoints
-├── middlewares/     # upload Multer et erreurs
-├── constants/       # constantes métier
-├── routes/          # routes Express
-└── validators/      # validation des requêtes
-uploads/
-└── vehicules/       # conservation des anciennes images locales
-```
-
-## Tests et vérifications
+## Tests
 
 ```bash
 npm test
+npx prisma validate
+npx prisma migrate status
 ```
 
-La commande utilise le runner de tests natif Node.js. Des tests HTTP réels
-doivent être effectués avec Postman ou un client équivalent lorsque PostgreSQL,
-Cloudinary et SMTP sont configurés.
-
-## Sécurité
-
-- Ne jamais committer `.env` ;
-- ne jamais exposer les clés Cloudinary ou SMTP ;
-- ne pas utiliser `prisma db push` ou une réinitialisation destructive en production ;
-- appliquer les migrations Prisma après vérification et sauvegarde ;
-- aucune authentification administrateur n'est actuellement implémentée dans
-  ce backend.
+Les tests fonctionnels nécessitent un serveur PostgreSQL/Supabase accessible,
+un bucket Storage `vehicules` et les variables d'environnement correspondantes.
