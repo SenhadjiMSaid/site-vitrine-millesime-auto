@@ -10,6 +10,7 @@ export const GARAGE = {
     { name: "Adel", role: "Chef des ventes", phone: "06 51 02 23 28", phoneHref: "tel:+33651022328" },
   ],
   email: "millesime.auto@orange.fr",
+  tiktok: "https://www.tiktok.com/@millesime.auto",
   rating: 4.9,
   reviewCount: 127,
   transportFee: 200,

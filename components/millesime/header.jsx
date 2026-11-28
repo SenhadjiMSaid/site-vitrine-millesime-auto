@@ -10,11 +10,15 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 bg-amber-400 shadow-md">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <a href="#accueil" className="flex items-center gap-3" aria-label={`${GARAGE.name} – Accueil`}>
+        <a
+          href="#accueil"
+          className="flex items-center gap-3"
+          aria-label={`${GARAGE.name} – Accueil`}
+        >
           {/* Emplacement réservé au logo : remplacer cette div par <img src="/logo.png" alt="MILLESIME AUTO" /> */}
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-blue-900/60 bg-white/60 text-[10px] font-semibold uppercase leading-tight text-blue-900">
+          {/* <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-blue-900/60 bg-white/60 text-[10px] font-semibold uppercase leading-tight text-blue-900">
             Logo
-          </div>
+          </div> */}
           <span className="text-xl font-black tracking-tight text-blue-900 sm:text-2xl">
             MILLESIME <span className="text-red-600">AUTO</span>
           </span>
@@ -57,7 +61,11 @@ export function Header() {
       </div>
 
       {open && (
-        <nav id="mobile-menu" aria-label="Navigation mobile" className="border-t border-blue-900/20 bg-amber-400 lg:hidden">
+        <nav
+          id="mobile-menu"
+          aria-label="Navigation mobile"
+          className="border-t border-blue-900/20 bg-amber-400 lg:hidden"
+        >
           <ul className="mx-auto flex max-w-7xl flex-col px-4 py-2">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
