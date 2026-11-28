@@ -10,7 +10,6 @@ datasource db {
 
 model VehiculeNeuf {
   id                      Int                      @id @default(autoincrement())
-  reference               String                   @unique @db.VarChar(32)
   marque                  String                   @db.VarChar(100)
   modele                  String                   @db.VarChar(120)
   anneeFabrication        Int                      @db.SmallInt
@@ -36,7 +35,6 @@ model VehiculeNeuf {
 
 model VehiculeOccasion {
   id                      Int                      @id @default(autoincrement())
-  reference               String                   @unique @db.VarChar(32)
   marque                  String                   @db.VarChar(100)
   modele                  String                   @db.VarChar(120)
   anneeFabrication        Int                      @db.SmallInt
