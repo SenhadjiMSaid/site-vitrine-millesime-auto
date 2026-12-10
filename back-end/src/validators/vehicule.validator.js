@@ -7,7 +7,6 @@ import {
 import { normaliserNom } from "../models/helpers.js";
 
 const attributsVehicule = [
-  "reference",
   "marque",
   "modele",
   "anneeFabrication",
@@ -90,21 +89,12 @@ function validerChamps(champs, { creation = false } = {}) {
     }
   };
 
-  obligatoire("reference", "La référence est obligatoire.");
   obligatoire("marque", "La marque est obligatoire.");
   obligatoire("modele", "Le modèle est obligatoire.");
   obligatoire("anneeFabrication", "L'année de fabrication est obligatoire.");
   obligatoire("typeCarburant", "Le type de carburant est obligatoire.");
   obligatoire("typeBoiteVitesse", "Le type de boîte de vitesses est obligatoire.");
   obligatoire("prixHt", "Le prix HT est obligatoire.");
-
-  if (champs.reference !== undefined) {
-    if (typeof champs.reference !== "string" || champs.reference.trim() === "") {
-      erreurs.push("La référence doit être une chaîne non vide.");
-    } else if (champs.reference.trim().length > 32) {
-      erreurs.push("La référence ne doit pas dépasser 32 caractères.");
-    }
-  }
 
   for (const [champ, nom, longueur] of [["marque", "marque", 100], ["modele", "modele", 120]]) {
     if (champs[champ] !== undefined) {

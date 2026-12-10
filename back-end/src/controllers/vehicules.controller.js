@@ -58,7 +58,6 @@ function construireFiltres(query) {
   const where = {};
   const parseNumber = (nom) => (query[nom] === undefined ? undefined : Number(query[nom]));
 
-  if (query.reference) where.reference = { contains: query.reference.trim() };
   if (query.typeCarburant) where.typeCarburant = query.typeCarburant;
   if (query.typeBoiteVitesse) where.typeBoiteVitesse = query.typeBoiteVitesse;
   if (query.statutCommercial) where.statutCommercial = query.statutCommercial;
@@ -257,7 +256,7 @@ export function creerVehicule(categorieNom) {
       }
 
       if (estErreurPrisma(error, "P2002")) {
-        return response.status(409).json({ message: "Cette référence de véhicule existe déjà." });
+        return response.status(409).json({ message: "Une contrainte d'unicité empêche la création." });
       }
       if (error.status) return response.status(error.status).json({ message: error.message });
       return response.status(500).json({ error: error.message });
@@ -281,7 +280,7 @@ export function modifierVehicule(categorieNom) {
         return response.status(404).json({ message: "Véhicule introuvable." });
       }
       if (estErreurPrisma(error, "P2002")) {
-        return response.status(409).json({ message: "Cette référence de véhicule existe déjà." });
+        return response.status(409).json({ message: "Une contrainte d'unicité empêche la modification." });
       }
       if (error.status) return response.status(error.status).json({ message: error.message });
       return response.status(500).json({ error: error.message });
