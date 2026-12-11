@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+node_modules/
+
+# Images uploadées localement pendant le développement
+uploads/vehicules/*
+!uploads/vehicules/.gitkeep
