@@ -12,6 +12,7 @@ import {
   validerFiltresVehicules,
   validerModificationVehicule,
 } from "../validators/vehicule.validator.js";
+import { requireAdmin } from "../middlewares/auth.middleware.js";
 
 /** Crée le routeur CRUD d'une catégorie de véhicules. */
 export function creerRoutesVehicules(categorie) {
@@ -21,6 +22,7 @@ export function creerRoutesVehicules(categorie) {
   router.get("/:id", obtenirVehicule(categorie));
   router.post(
     "/",
+    requireAdmin,
     uploadImage.fields([
       { name: "images", maxCount: 10 },
       // Compatibilité avec les anciennes requêtes qui envoyaient une seule image.
@@ -29,8 +31,8 @@ export function creerRoutesVehicules(categorie) {
     validerCreationVehicule,
     creerVehicule(categorie),
   );
-  router.put("/:id", validerModificationVehicule, modifierVehicule(categorie));
-  router.delete("/:id", supprimerVehicule(categorie));
+  router.put("/:id", requireAdmin, validerModificationVehicule, modifierVehicule(categorie));
+  router.delete("/:id", requireAdmin, supprimerVehicule(categorie));
 
   return router;
 }

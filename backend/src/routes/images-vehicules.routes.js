@@ -13,6 +13,7 @@ import {
   validerModificationImageVehicule,
   validerVehiculeId,
 } from "../validators/image-vehicule.validator.js";
+import { requireAdmin } from "../middlewares/auth.middleware.js";
 
 /** Crée les routes d'images d'une catégorie de véhicules. */
 export function creerRoutesImagesVehicules(categorie) {
@@ -21,6 +22,7 @@ export function creerRoutesImagesVehicules(categorie) {
   router.get("/", validerVehiculeId, listerImagesVehicule(categorie));
   router.post(
     "/",
+    requireAdmin,
     validerVehiculeId,
     uploadImage.single("image"),
     validerCreationImageVehicule,
@@ -34,6 +36,7 @@ export function creerRoutesImagesVehicules(categorie) {
   );
   router.put(
     "/:imageId",
+    requireAdmin,
     validerVehiculeId,
     validerImageId,
     validerModificationImageVehicule,
@@ -41,6 +44,7 @@ export function creerRoutesImagesVehicules(categorie) {
   );
   router.delete(
     "/:imageId",
+    requireAdmin,
     validerVehiculeId,
     validerImageId,
     supprimerImageVehicule(categorie),

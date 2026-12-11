@@ -79,6 +79,35 @@ model ImageVehicule {
   @@map("ImagesVehicules")
 }
 
+model AvisClient {
+  id          Int         @id @default(autoincrement())
+  nom         String      @db.VarChar(100)
+  prenom      String      @db.VarChar(100)
+  telephone   String      @db.VarChar(30)
+  email       String?     @db.VarChar(254)
+  lieu        String      @db.VarChar(150)
+  commentaire String?     @db.Text
+  note        Decimal?    @db.Decimal(2, 1)
+  statut      StatutAvis  @default(EN_ATTENTE)
+  refuseAt    DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([statut])
+  @@index([createdAt])
+  @@map("AvisClients")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  identifiant  String   @unique @db.VarChar(254)
+  passwordHash String   @db.VarChar(255)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("Users")
+}
+
 enum TypeCarburant {
   ESSENCE
   DIESEL
@@ -102,4 +131,10 @@ enum StatutCommercial {
 enum StatutApprovisionnement {
   EN_STOCK
   SUR_COMMANDE
+}
+
+enum StatutAvis {
+  EN_ATTENTE
+  APPROUVE
+  REFUSE
 }

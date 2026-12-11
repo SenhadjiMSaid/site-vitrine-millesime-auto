@@ -1,8 +1,12 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { fileURLToPath } from "node:url";
 import { gererErreurUpload } from "./middlewares/upload-image.middleware.js";
 import accueilRoutes from "./routes/accueil.routes.js";
+import adminAvisRoutes from "./routes/admin-avis.routes.js";
+import authRoutes from "./routes/auth.routes.js";
+import avisRoutes from "./routes/avis.routes.js";
 import contactRoutes from "./routes/contact.routes.js";
 import { creerRoutesImagesVehicules } from "./routes/images-vehicules.routes.js";
 import { creerRoutesVehicules } from "./routes/vehicules.routes.js";
@@ -26,6 +30,7 @@ if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
 }
 
 app.use(cors({
+  credentials: true,
   origin(origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
@@ -40,6 +45,7 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser());
 app.use("/uploads", express.static(uploadsDirectory));
 
 app.get("/api/health", (_request, response) => {
@@ -50,6 +56,9 @@ app.get("/api/health", (_request, response) => {
 });
 
 app.use("/api/accueil", accueilRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/admin/avis", adminAvisRoutes);
+app.use("/api/avis", avisRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/vehicules/neufs", creerRoutesVehicules("neufs"));
 app.use("/api/vehicules/occasions", creerRoutesVehicules("occasions"));

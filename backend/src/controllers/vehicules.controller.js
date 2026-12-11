@@ -255,6 +255,9 @@ export function creerVehicule(categorieNom) {
         );
       }
 
+      if (estErreurPrisma(error, "P2002")) {
+        return response.status(409).json({ message: "Une contrainte d'unicité empêche la création." });
+      }
       if (error.status) return response.status(error.status).json({ message: error.message });
       return response.status(500).json({ error: error.message });
     }
@@ -275,6 +278,9 @@ export function modifierVehicule(categorieNom) {
     } catch (error) {
       if (estErreurPrisma(error, "P2025")) {
         return response.status(404).json({ message: "Véhicule introuvable." });
+      }
+      if (estErreurPrisma(error, "P2002")) {
+        return response.status(409).json({ message: "Une contrainte d'unicité empêche la modification." });
       }
       if (error.status) return response.status(error.status).json({ message: error.message });
       return response.status(500).json({ error: error.message });
