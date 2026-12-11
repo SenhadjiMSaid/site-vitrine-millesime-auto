@@ -1,9 +1,11 @@
 import { PrismaClient } from "@prisma/client";
 
 // Une seule instance Prisma est partagée par toute l'application.
-const prisma = globalThis.__millesimeAutoPrisma ?? new PrismaClient({
-  log: ["error"],
-});
+const prisma =
+  globalThis.__millesimeAutoPrisma ??
+  new PrismaClient({
+    log: ["error"],
+  });
 
 if (process.env.NODE_ENV !== "production") {
   globalThis.__millesimeAutoPrisma = prisma;
