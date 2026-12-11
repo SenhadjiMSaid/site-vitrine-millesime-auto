@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheck, Clock, Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
+import { CircleCheck, Clock, Loader2, Mail, MapPin, Music2, Phone, Send } from "lucide-react";
 import { GARAGE, OPENING_HOURS } from "./data";
 
 const MAP_SRC = `https://www.google.com/maps?q=${encodeURIComponent(
@@ -185,6 +185,16 @@ export function Contact() {
             </InfoRow>
             <InfoRow icon={Mail} title="Email">
               <a href={`mailto:${GARAGE.email}`} className="break-all hover:underline">{GARAGE.email}</a>
+            </InfoRow>
+            <InfoRow icon={Music2} title="TikTok">
+              <a
+                href={GARAGE.tiktok}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold hover:underline"
+              >
+                @millesime.auto
+              </a>
             </InfoRow>
             <InfoRow icon={Clock} title="Horaires d'ouverture">
               <dl className="mt-1 space-y-1.5 text-sm">
