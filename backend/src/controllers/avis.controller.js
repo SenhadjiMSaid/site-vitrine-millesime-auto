@@ -32,6 +32,7 @@ export async function listerAvisPublics(_request, response) {
         nom: true,
         prenom: true,
         lieu: true,
+        typeAvis: true,
         commentaire: true,
         note: true,
         createdAt: true,

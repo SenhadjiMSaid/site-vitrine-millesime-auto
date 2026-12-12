@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ChangeEvent, ChangeEventHandler } from "react";
-import { ADMIN_SESSION_KEY } from "@/lib/admin-auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const initialForm = { marque: "", modele: "", typeVehicule: "NEUF", anneeFabrication: "", typeCarburant: "ESSENCE", typeBoiteVitesse: "MANUELLE", kilometrageKm: "0", puissanceCh: "", couleur: "", nombrePortes: "", nombrePlaces: "", prixHt: "", prixTtc: "", statutCommercial: "DISPONIBLE", statutApprovisionnement: "EN_STOCK", estMisEnAvant: false, description: "" };
@@ -28,9 +27,9 @@ export default function AddVehiclePage() {
   const isNew = form.typeVehicule === "NEUF";
 
   useEffect(() => {
-    const isAuthenticated = window.sessionStorage.getItem(ADMIN_SESSION_KEY) === "active";
-    setAuthorized(isAuthenticated);
-    if (!isAuthenticated) router.replace("/admin");
+    fetch(`${API_URL}/api/auth/me`, { credentials: "include" })
+      .then((response) => { setAuthorized(response.ok); if (!response.ok) router.replace("/admin"); })
+      .catch(() => { setAuthorized(false); router.replace("/admin"); });
   }, [router]);
 
   useEffect(() => {
@@ -67,7 +66,7 @@ export default function AddVehiclePage() {
       Object.entries(fields).forEach(([name, value]) => { if (value !== "") formData.append(name, value); });
       const orderedImages = [images[mainImageIndex], ...images.filter((_, index) => index !== mainImageIndex)];
       orderedImages.forEach((image) => formData.append("images", image));
-      const response = await fetch(`${API_URL}/api/vehicules/${isNew ? "neufs" : "occasions"}`, { method: "POST", body: formData });
+      const response = await fetch(`${API_URL}/api/vehicules/${isNew ? "neufs" : "occasions"}`, { method: "POST", credentials: "include", body: formData });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message ?? "La création du véhicule a échoué.");
       router.push("/admin");

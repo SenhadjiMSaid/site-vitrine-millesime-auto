@@ -11,8 +11,6 @@ export const GARAGE = {
   ],
   email: "millesime.auto@orange.fr",
   tiktok: "https://www.tiktok.com/@millesime.auto",
-  rating: 4.9,
-  reviewCount: 127,
   transportFee: 200,
 };
 
@@ -104,24 +102,6 @@ export const USED_VEHICLES = [
     gearbox: "Automatique",
     km: 112000,
     priceHT: 31250,
-  },
-];
-
-export const REVIEWS = [
-  {
-    name: "Karim B.",
-    location: "Oran, Algérie",
-    text: "Achat d'un Duster neuf pour l'export : prix HT très compétitif, papiers prêts rapidement et transport organisé sans souci. Équipe sérieuse, je recommande !",
-  },
-  {
-    name: "Sophie L.",
-    location: "Mulhouse",
-    text: "Révision complète faite dans la journée, devis respecté au centime près. Accueil chaleureux et conseils honnêtes. Mon garage de confiance.",
-  },
-  {
-    name: "Mehdi A.",
-    location: "Tunis, Tunisie",
-    text: "Très bonne expérience pour une occasion exportée vers la Tunisie. Véhicule conforme à l'annonce, suivi par téléphone du début à la fin.",
   },
 ];
 

@@ -1,0 +1,1 @@
+ALTER TABLE "AvisClients" ADD COLUMN "typeAvis" VARCHAR(30);

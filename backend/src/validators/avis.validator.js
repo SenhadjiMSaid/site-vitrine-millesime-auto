@@ -4,6 +4,7 @@ const LIMITES = {
   telephone: 30,
   email: 254,
   lieu: 150,
+  typeAvis: 30,
   commentaire: 5000,
 };
 
@@ -53,7 +54,7 @@ export function validerAvis(request, _response, next) {
     const nom = chaineNettoyee(body.nom, "Le nom", LIMITES.nom);
     const prenom = chaineNettoyee(body.prenom, "Le prénom", LIMITES.prenom);
     const telephone = chaineNettoyee(body.telephone, "Le téléphone", LIMITES.telephone);
-    const email = chaineNettoyee(body.email, "L'adresse e-mail", LIMITES.email, false);
+    const email = body.email === "" ? undefined : chaineNettoyee(body.email, "L'adresse e-mail", LIMITES.email, false);
     const lieu = chaineNettoyee(body.lieu, "Le lieu", LIMITES.lieu);
     const commentaire = chaineNettoyee(
       body.commentaire,
@@ -61,6 +62,10 @@ export function validerAvis(request, _response, next) {
       LIMITES.commentaire,
       false,
     );
+    const typeAvis = body.typeAvis == null ? undefined : chaineNettoyee(body.typeAvis, "Le type d'avis", LIMITES.typeAvis);
+    if (typeAvis !== undefined && !["achat", "entretien", "dossier", "autre"].includes(typeAvis)) {
+      throw erreurValidation("Le type d'avis est invalide.");
+    }
 
     if (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw erreurValidation("L'adresse e-mail est invalide.");
@@ -84,7 +89,7 @@ export function validerAvis(request, _response, next) {
       throw erreurValidation("Un commentaire ou une note est obligatoire.");
     }
 
-    request.body = { nom, prenom, telephone, email, lieu, commentaire, note };
+    request.body = { nom, prenom, telephone, email, lieu, typeAvis, commentaire, note };
 
     return next();
   } catch (error) {

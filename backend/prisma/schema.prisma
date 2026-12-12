@@ -86,6 +86,7 @@ model AvisClient {
   telephone   String      @db.VarChar(30)
   email       String?     @db.VarChar(254)
   lieu        String      @db.VarChar(150)
+  typeAvis    String?     @db.VarChar(30)
   commentaire String?     @db.Text
   note        Decimal?    @db.Decimal(2, 1)
   statut      StatutAvis  @default(EN_ATTENTE)

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { ADMIN_SESSION_KEY } from "@/lib/admin-auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 type ImageItem = { id: number; url: string; texteAlternatif?: string | null; estPrincipale: boolean };
@@ -32,9 +31,9 @@ export default function EditVehiclePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const isAuthenticated = window.sessionStorage.getItem(ADMIN_SESSION_KEY) === "active";
-    setAuthorized(isAuthenticated);
-    if (!isAuthenticated) { router.replace("/admin"); return; }
+    fetch(`${API_URL}/api/auth/me`, { credentials: "include" })
+      .then((response) => { setAuthorized(response.ok); if (!response.ok) router.replace("/admin"); })
+      .catch(() => { setAuthorized(false); router.replace("/admin"); });
     fetch(`${API_URL}/api/vehicules/${category}/${id}`).then(async (response) => {
       if (!response.ok) throw new Error("Véhicule introuvable.");
       const { vehicule } = await response.json();
@@ -74,15 +73,15 @@ export default function EditVehiclePage() {
     if (remainingImages.length + newImages.length === 0) { setError("Le véhicule doit avoir au moins une image."); setConfirming(false); return; }
     setSaving(true); setError("");
     try {
-      const response = await fetch(`${API_URL}/api/vehicules/${category}/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, anneeFabrication: Number(form.anneeFabrication), kilometrageKm: Number(form.kilometrageKm), puissanceCh: form.puissanceCh ? Number(form.puissanceCh) : undefined, nombrePortes: form.nombrePortes ? Number(form.nombrePortes) : undefined, nombrePlaces: form.nombrePlaces ? Number(form.nombrePlaces) : undefined, prixHt: Number(form.prixHt), prixTtc: undefined }) });
+      const response = await fetch(`${API_URL}/api/vehicules/${category}/${id}`, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, anneeFabrication: Number(form.anneeFabrication), kilometrageKm: Number(form.kilometrageKm), puissanceCh: form.puissanceCh ? Number(form.puissanceCh) : undefined, nombrePortes: form.nombrePortes ? Number(form.nombrePortes) : undefined, nombrePlaces: form.nombrePlaces ? Number(form.nombrePlaces) : undefined, prixHt: Number(form.prixHt), prixTtc: undefined }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? "La modification a échoué.");
       for (const imageId of removedImageIds) {
-        const imageResponse = await fetch(`${API_URL}/api/vehicules/${category}/${id}/images/${imageId}`, { method: "DELETE" });
+        const imageResponse = await fetch(`${API_URL}/api/vehicules/${category}/${id}/images/${imageId}`, { method: "DELETE", credentials: "include" });
         if (!imageResponse.ok) throw new Error("Une image n’a pas pu être supprimée.");
       }
       if (mainExistingId !== null && !removedImageIds.includes(mainExistingId)) {
-        const mainResponse = await fetch(`${API_URL}/api/vehicules/${category}/${id}/images/${mainExistingId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estPrincipale: true }) });
+        const mainResponse = await fetch(`${API_URL}/api/vehicules/${category}/${id}/images/${mainExistingId}`, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estPrincipale: true }) });
         if (!mainResponse.ok) throw new Error("L’image principale n’a pas pu être mise à jour.");
       }
       const orderedNewImages = mainNewIndex === null ? newImages : [newImages[mainNewIndex], ...newImages.filter((_, index) => index !== mainNewIndex)];
@@ -91,7 +90,7 @@ export default function EditVehiclePage() {
         imageData.append("image", image);
         imageData.append("estPrincipale", String(mainNewIndex !== null && index === 0));
         imageData.append("ordreAffichage", String(remainingImages.length + index));
-        const imageResponse = await fetch(`${API_URL}/api/vehicules/${category}/${id}/images`, { method: "POST", body: imageData });
+        const imageResponse = await fetch(`${API_URL}/api/vehicules/${category}/${id}/images`, { method: "POST", credentials: "include", body: imageData });
         if (!imageResponse.ok) { const imageResult = await imageResponse.json().catch(() => ({})); throw new Error(imageResult.message ?? "Une image n’a pas pu être ajoutée."); }
       }
       setMessage("Véhicule et images modifiés avec succès."); setConfirming(false); setRemovedImageIds([]); setNewImages([]);
